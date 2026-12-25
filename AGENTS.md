@@ -16,3 +16,4 @@ Amaç: MRI verilerine bakarak Alzheimer tespit eden bir derin öğrenme modeli g
 - **Dil:** Kodlar ve koddaki yorumlar İngilizce; dokümanlar, `.md` dosyaları ve raporlar Türkçe yazılır.
 - **Yapı:** Proje modülerdir. Bir klasörde çok fazla dosya bulunmaz, dosyalar alt klasörlere bölünür.
 - **Git:** Gerektiğini düşündüğünde commit at, gerektiğini düşündüğünde push at.
+- **Kontrol:** Gerekli gördüğünde `ruff check .`, `ruff format .` ve `pytest` çalıştır (`.venv` içinden). Aynı kontroller GitHub Actions'ta da çalışır.
