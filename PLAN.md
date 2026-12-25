@@ -4,9 +4,8 @@ Eklenmesi planlanan özellikler. Tamamlananlar buradan silinip `DEVLOG.md` dosya
 
 ## Model
 
-- **Framework:** PyTorch
-- **Mimari:** Modern mimarili bir CNN
-- **Hedef:** Hafif ama yüksek doğruluk (accuracy) veren bir model
+- **Durum:** İlk hafif 3D CNN karşılaştırma modeliyle aynı düzeyde kaldı
+- **Hedef:** Hafif kalarak karşılaştırma modelini açık farkla geçen, yüksek doğruluk (accuracy) veren bir model
 
 ## Veri
 

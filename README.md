@@ -28,22 +28,20 @@ flowchart LR
     B --> C["✂️ <b>Kesim</b><br>hipokampus kutusu"]
     C --> D["🔀 <b>Bölme</b><br>kişiye göre 5 kat"]
     D --> E["📏 <b>Karşılaştırma</b><br>basit model"]
-    D --> F["🤖 <b>3D CNN</b><br>sırada"]
+    D --> F["🤖 <b>3D CNN</b><br>252 bin parametre"]
     classDef veri fill:#1e1e24,stroke:#89b4fa,stroke-width:2px,color:#e6e6ea
     classDef islem fill:#1e1e24,stroke:#cba6f7,stroke-width:2px,color:#e6e6ea
     classDef hazir fill:#1e1e24,stroke:#8fb573,stroke-width:2px,color:#e6e6ea
-    classDef sirada fill:#1e1e24,stroke:#e8b26a,stroke-width:2px,stroke-dasharray:5 4,color:#e6e6ea
     class A,B veri
     class C,D islem
-    class E hazir
-    class F sirada
+    class E,F hazir
 ```
 
 | Özellik | Ne işe yarar |
 | --- | --- |
 | 🎯 **Hipokampus odaklı** | İki hipokampusu içeren 96×72×60 mm'lik kutu, tüm beynin yaklaşık 14'te biri |
 | 🧊 **Gerçek 3D** | Tek tek kesitlere değil, hacmin kendisine bakar |
-| 🪶 **Hafif model** | Az veriyle çalışacak, küçük ve modern bir CNN hedeflenir |
+| 🪶 **Hafif model** | Az veriye uygun, 252 bin parametreli küçük ve modern bir CNN |
 | 👥 **Kişiye göre bölme** | Aynı kişi hiçbir zaman hem eğitimde hem testte yer almaz |
 | 🔍 **Tekrar eden kişiler** | İki veri setinde farklı kimlikle geçen 109 kişi görüntüden bulunup birleştirildi |
 
@@ -55,10 +53,11 @@ Görev, sağlıklı (CN) ve Alzheimer (AD) taramalarını ayırmak. Değerler 5 
 | --- | :---: | :---: | :---: |
 | Yaş, cinsiyet, kafa içi hacmi | %52,1 | 0,562 | ✅ |
 | **Bunlar + kutudaki sıvı oranı** | **%69,4** | **0,761** | ✅ |
-| 3D CNN | – | – | ⏳ |
+| 3D CNN | %69,9 | 0,791 | ✅ |
 
 > [!NOTE]
 > Rastgele tahmin %50 dengeli doğruluk ve 0,5 AUC verir. 3D CNN'in geçmesi gereken çıta kalın yazılan satırdır.
+> İlk 3D CNN bu çıtayla aynı düzeydedir: 0,5 puanlık fark, katlar arasındaki yaklaşık 8 puanlık sapmanın çok altında kalır.
 
 ## Veri
 
@@ -107,6 +106,30 @@ Komutlar proje klasöründe, bu sırayla çalıştırılır:
 | `.venv/bin/python -m hafiza.data.radiata` | 📥 Taramaları indirir (yaklaşık 1,2 GB) |
 | `.venv/bin/python -m hafiza.data.prepare` | 🧹 Kişileri eşleştirir, kesimleri ve katları hazırlar |
 | `.venv/bin/python -m hafiza.baseline.run` | 📏 Karşılaştırma modelini dener |
+| `.venv/bin/python -m hafiza.training.run --seeds 3` | 🤖 3D CNN'i eğitir (NVIDIA ekran kartı önerilir) |
+
+Eğitilmiş modeller [Releases](https://github.com/nulyx/hafiza/releases) sayfasındadır.
+
+<details>
+<summary><b>Google Colab'da eğitim</b></summary>
+
+<br>
+
+Ekran kartı yoksa eğitim, terminalden Colab T4 üzerinde yapılabilir. 15 model yaklaşık 75 dakika sürer.
+
+```sh
+.venv/bin/pip install -e ".[colab]"
+.venv/bin/colab new -s hafiza --gpu T4
+.venv/bin/python -m hafiza.remote.colab send
+.venv/bin/python -m hafiza.remote.colab start --seeds 3
+.venv/bin/python -m hafiza.remote.colab status
+.venv/bin/python -m hafiza.remote.colab fetch
+.venv/bin/colab stop -s hafiza
+```
+
+`send` veriyi 5 MB'lık parçalar halinde yükler ve doğrular. `fetch` sonuçları `data/runs/cnn` klasörüne indirir. Oturum açık kaldıkça Colab birimi harcanır, bu yüzden iş bitince kapatılmalıdır.
+
+</details>
 
 <details>
 <summary><b>Geliştirme</b></summary>
@@ -133,6 +156,9 @@ Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions
 | `src/hafiza/data/` | İndirme, eşleştirme, kesim ve bölme |
 | `src/hafiza/baseline/` | Karşılaştırma modeli |
 | `src/hafiza/evaluation/` | Bütün modellerin ortak metrikleri |
+| `src/hafiza/models/` | 3D CNN mimarisi |
+| `src/hafiza/training/` | Eğitim döngüsü ve veri artırma |
+| `src/hafiza/remote/` | Google Colab'da eğitim |
 | `tests/` | Testler |
 | `docs/` | Dokümanlar ve görseller |
 | `data/` | Veriler, sadece yerelde |
@@ -144,7 +170,8 @@ Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions
 - [x] Veriyi indirme ve temizleme
 - [x] Hipokampus kesimi ve kişiye göre bölme
 - [x] Karşılaştırma modeli
-- [ ] Hafif 3D CNN ile CN / AD ayrımı
+- [x] Hafif 3D CNN ile CN / AD ayrımı
+- [ ] Karşılaştırma modelini açık farkla geçmek
 - [ ] Tüm beyinle karşılaştırma
 - [ ] Hafif bilişsel bozukluğu (MCI) da ekleyen üç sınıflı model
 
