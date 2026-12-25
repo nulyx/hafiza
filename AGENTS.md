@@ -8,6 +8,7 @@ Amaç: MRI verilerine bakarak Alzheimer tespit eden bir derin öğrenme modeli g
 
 - `DEVLOG.md`: daha önce eklenen özellikler
 - `PLAN.md`: eklenmesi planlanan özellikler
+- `METHODS.md`: veri ve değerlendirmede uyulacak yöntemler
 - `AGENTS.md`: bu dosya, kısa ve öz tutulur
 
 ## Kurallar
