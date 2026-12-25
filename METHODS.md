@@ -19,3 +19,5 @@ Veri ve değerlendirme sırasında dikkat edilmesi gerekenler.
 
 - Sınıflar dengesiz olduğu için accuracy tek başına yeterli değildir.
 - Yanında balanced accuracy, AUC ve sınıf bazında duyarlılık (sensitivity) da raporlanır.
+- Her kişi sonuca eşit ağırlıkla katılır, çok taraması olan kişiler daha fazla sayılmaz.
+- 3D CNN, aynı katlarda karşılaştırma modelini (balanced accuracy 0,694, AUC 0,761) geçmelidir.
