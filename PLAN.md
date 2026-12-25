@@ -11,6 +11,7 @@ Eklenmesi planlanan özellikler. Tamamlananlar buradan silinip `DEVLOG.md` dosya
 
 - **Kaynak:** Radiata (OASIS-1 ve OASIS-2), BrainLat ve dış test için Zenodo 3935636, hepsi 60 yaş ve üstü
 - **Öncelik:** Başvuru istemeyen, herkese açık veriler
+- **Colab'da hazırlık:** Verileri indirme ve işleme de Google Colab'da yapılır, bilgisayara sadece işlenmiş veri iner. İlerleme şimdiki gibi `tqdm` çubuğuyla gösterilir
 - **İleride:** MCI etiketi için ADNI (başvuru gerektirir)
 
 ## Girdi
