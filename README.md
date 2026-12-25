@@ -156,3 +156,7 @@ Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions
 | 📓 [DEVLOG.md](DEVLOG.md) | Eklenen özellikler |
 | 🔬 [METHODS.md](METHODS.md) | Veri ve değerlendirme yöntemleri |
 | 🤖 [AGENTS.md](AGENTS.md) | Proje kuralları |
+
+## Lisans
+
+Kodlar [MIT](LICENSE) lisanslıdır. Lisans veri setlerini kapsamaz, onlar kendi kullanım şartlarına tabidir.
