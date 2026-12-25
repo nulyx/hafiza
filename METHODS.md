@@ -10,6 +10,8 @@ Veri ve değerlendirme sırasında dikkat edilmesi gerekenler.
 
 - Eğitim, doğrulama ve test ayrımı kesite veya taramaya göre değil, **hastaya göre** yapılır.
 - Bir hastanın bütün kesitleri ve farklı tarihli taramaları aynı bölümde kalır.
+- OASIS-1 ve OASIS-2'de 109 ortak kişi vardır. Bölme `participant_id` ile değil, `data/processed/scans.csv` içindeki `person_id` ile yapılır.
+- Radiata'nın hazır bölmesi kullanılmaz, çünkü 33 kişi birden fazla bölümde yer alır.
 
 ## Metrikler
 

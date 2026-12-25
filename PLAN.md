@@ -11,8 +11,7 @@ Eklenmesi planlanan özellikler. Tamamlananlar buradan silinip `DEVLOG.md` dosya
 ## Veri
 
 - **Kaynak:** Şimdilik sadece [Radiata brain-structure](https://huggingface.co/datasets/radiata-ai/brain-structure)
-- **Seçim:** Sadece OASIS-1 ve OASIS-2 kısmı, 60 yaş ve üstü (571 tarama, en fazla 348 kişi)
-- **Temizlik:** İki sette de bulunan kişiler görüntü benzerliğiyle bulunup tek kişi sayılır
+- **Seçim:** Sadece OASIS-1 ve OASIS-2 kısmı, 60 yaş ve üstü (571 tarama, 239 kişi)
 - **İleride:** MCI etiketi için ADNI, son test için AIBL (ikisi de başvuru gerektirir)
 
 ## Girdi
