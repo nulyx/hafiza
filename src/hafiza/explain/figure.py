@@ -1,4 +1,4 @@
-"""Draw a scan and its heatmap as two 3D views that turn together."""
+"""Draw a scan and its heatmap as two separate 3D views."""
 
 from pathlib import Path
 
@@ -15,20 +15,6 @@ TISSUE_LEVEL = 0.5
 # Shells around the places with at least this share of the strongest influence.
 HEAT_SHELLS = ((0.35, 0.15), (0.55, 0.3), (0.75, 0.55), (0.9, 0.9))
 BACKGROUND = "#1e1e24"
-
-# Turn one view when the other one is turned.
-LINK_VIEWS = """
-const plot = document.getElementById('{plot_id}');
-let busy = false;
-plot.on('plotly_relayout', (change) => {
-  if (busy) return;
-  const from = change['scene.camera'] ? 'scene' : change['scene2.camera'] ? 'scene2' : null;
-  if (!from) return;
-  busy = true;
-  const to = from === 'scene' ? 'scene2' : 'scene';
-  Plotly.relayout(plot, {[to + '.camera']: change[from + '.camera']}).then(() => busy = false);
-});
-"""
 
 
 def _surface(volume: np.ndarray, level: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -114,4 +100,4 @@ def draw(crop: np.ndarray, heat: np.ndarray, title: str) -> go.Figure:
 def save(figure: go.Figure, path: Path) -> None:
     """Write a page that also works without internet."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    figure.write_html(path, include_plotlyjs=True, post_script=LINK_VIEWS)
+    figure.write_html(path, include_plotlyjs=True)

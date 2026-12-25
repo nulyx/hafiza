@@ -18,7 +18,7 @@ def test_hot_spot_is_drawn_at_the_right_place(tmp_path):
     assert np.mean(hottest.z) == pytest.approx(-22.5, abs=1)
     assert np.ptp(figure.data[0].x) == pytest.approx(96, abs=1.5)
     save(figure, tmp_path / "views/scan.html")
-    assert "plotly_relayout" in (tmp_path / "views/scan.html").read_text()
+    assert "Modele giren" in (tmp_path / "views/scan.html").read_text()
 
 
 def test_empty_map_can_be_drawn():

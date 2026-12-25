@@ -170,7 +170,7 @@ Oturum açık kaldıkça Colab birimi harcanır. Eğitim için yüklenen tabloda
 
 <br>
 
-İki pencere birlikte döner: solda modele giren kısım, sağda karara en çok etki eden yerlerin ısı haritası. Üstte modelin cevabı ve gerçek etiket yazar. Her kişi için onu eğitimde hiç görmemiş model kullanılır.
+İki pencere birbirinden bağımsız döner: solda modele giren kısım, sağda karara en çok etki eden yerlerin ısı haritası. Üstte modelin cevabı ve gerçek etiket yazar. Her kişi için onu eğitimde hiç görmemiş model kullanılır.
 
 | Seçenek | Ne yapar |
 | --- | --- |
