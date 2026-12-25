@@ -1,0 +1,17 @@
+# HAFIZA
+
+**H**ipokampal **A**trofi **F**arkındalığı için **İ**leri **Z**ekâ **A**nalizi
+
+Amaç: MRI verilerine bakarak Alzheimer tespit eden bir derin öğrenme modeli geliştirmek.
+
+## Dosyalar
+
+- `DEVLOG.md`: daha önce eklenen özellikler
+- `PLAN.md`: eklenmesi planlanan özellikler
+- `AGENTS.md`: bu dosya, kısa ve öz tutulur
+
+## Kurallar
+
+- **Dil:** Kodlar ve koddaki yorumlar İngilizce; dokümanlar, `.md` dosyaları ve raporlar Türkçe yazılır.
+- **Yapı:** Proje modülerdir. Bir klasörde çok fazla dosya bulunmaz, dosyalar alt klasörlere bölünür.
+- **Git:** Gerektiğini düşündüğünde commit at, gerektiğini düşündüğünde push at.
