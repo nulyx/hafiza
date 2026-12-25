@@ -17,6 +17,7 @@ Eklenmesi planlanan özellikler. Tamamlananlar buradan silinip `DEVLOG.md` dosya
 
 - **Ana seçenek:** 3D MRI taramasından kesilen, iki hipokampusu ve çevresini içeren sabit bir kutu
 - **Karşılaştırma:** Aynı model tüm beyinle de eğitilir, daha iyi sonuç veren seçilir. Verisi hazırlık sırasında 3 mm çözünürlükte kaydedilir (`brains.npy`)
+- **İsim:** Tüm beyne bakan modele geçilirse HAFIZA'nın açılımı "**H**acimsel **A**trofi **F**arkındalığı için **İ**leri **Z**ekâ **A**nalizi" olur, kutu kalırsa "Hipokampal" aynen kalır
 
 ## Sınıflandırma
 
