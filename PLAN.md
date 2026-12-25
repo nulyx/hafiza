@@ -4,7 +4,7 @@ Eklenmesi planlanan özellikler. Tamamlananlar buradan silinip `DEVLOG.md` dosya
 
 ## Model
 
-- **Durum:** İlk 3D CNN karşılaştırma modeliyle aynı düzeyde kaldı. Yeni mimari (517 bin parametre) ve genişletilmiş veri hazır, eğitilmesi bekleniyor
+- **Durum:** Yeni 3D CNN (AUC 0,820) karşılaştırma modelinin (0,778) önünde, ama fark henüz kesin değil
 - **Hedef:** Hafif kalarak karşılaştırma modelini açık farkla geçen, yüksek doğruluk (accuracy) veren bir model
 
 ## Veri

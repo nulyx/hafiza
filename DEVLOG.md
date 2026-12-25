@@ -9,6 +9,8 @@ Eklenen özellikler, en yeni tarih üstte.
 - Tüm beyin de 3 mm çözünürlükte kaydedilir, ileride kutuyla karşılaştırmak için.
 - Tekrar eden kişiler artık her merkezin kendi içinde aranır. Eski yöntem BrainLat'ın Kolombiya kısmında farklı 13 kişiyi başkalarıyla birleştiriyordu. Tablolar görüntüler değişmeden yenilenebilir (`python -m hafiza.data.prepare --only-tables`).
 - Veri 444 kişiye çıktı (237 AD, 221 CN etiketi) ve 52 kişilik dış test eklendi. Karşılaştırma modeli yeni veride: balanced accuracy 0,703, AUC 0,778.
+- Yeni 3D CNN eğitildi (5 model): balanced accuracy 0,734, AUC 0,820. Karşılaştırma modeline göre AUC farkının %95 aralığı -0,002 ile 0,085. Dış testte AUC 0,871 (karşılaştırma 0,795).
+- 3D görüntüleyici eklendi (`python -m hafiza.explain.view`): modele giren kısım ve kararı etkileyen yerlerin gradyana dayalı ısı haritası.
 - 2.5D yedek planı bırakıldı.
 
 ## 2026-12-25

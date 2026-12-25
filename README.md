@@ -57,7 +57,7 @@ Görev, sağlıklı (CN) ve Alzheimer (AD) taramalarını ayırmak. Değerler 5 
 | --- | :---: | :---: | :---: |
 | Yaş, cinsiyet, kafa içi hacmi | %58,6 | 0,610 | ✅ |
 | **Bunlar + kutudaki sıvı oranı** | **%70,3** | **0,778** | ✅ |
-| Yeni 3D CNN | – | – | ⏳ eğitilecek |
+| Yeni 3D CNN | %73,4 | 0,820 | ✅ |
 
 **İlk sürüm (sadece OASIS, 239 kişi)**
 
@@ -125,8 +125,9 @@ Komutlar proje klasöründe, bu sırayla çalıştırılır:
 | --- | --- |
 | `.venv/bin/python -m hafiza.remote.prepare` | 📥 Üç veri setini Colab'da indirip işler, bilgisayara sadece işlenmiş veriyi indirir |
 | `.venv/bin/python -m hafiza.remote.train` | 🤖 Colab'ı açar, modeli eğitir, indirir ve Colab'ı kapatır |
+| `.venv/bin/python -m hafiza.explain.view` | 🧠 Bir taramayı ve modelin kararını en çok etkileyen yerleri tarayıcıda 3D gösterir |
 
-İki komut da ilerlemeyi yüzde olarak gösterir. Yarıda kesilirse aynı komut kaldığı yerden devam eder.
+İlk iki komut ilerlemeyi yüzde olarak gösterir. Yarıda kesilirse aynı komut kaldığı yerden devam eder.
 
 İlk sürümün modelleri [Releases](https://github.com/nulyx/hafiza/releases) sayfasındadır. Mimari değiştiği için onlar sadece `v0.1.0` etiketindeki kodla çalışır.
 
@@ -161,6 +162,23 @@ Her komut T4 ekran kartlı bir oturum açar, işi orada yapar, sonucu indirir ve
 | Vazgeçmek | Aynı komutun sonuna `--stop` eklenir |
 
 Oturum açık kaldıkça Colab birimi harcanır. Eğitim için yüklenen tabloda yaş ve cinsiyet bulunmaz.
+
+</details>
+
+<details>
+<summary><b>3D görüntüleyici</b></summary>
+
+<br>
+
+İki pencere birlikte döner: solda modele giren kısım, sağda karara en çok etki eden yerlerin ısı haritası. Üstte modelin cevabı ve gerçek etiket yazar. Her kişi için onu eğitimde hiç görmemiş model kullanılır.
+
+| Seçenek | Ne yapar |
+| --- | --- |
+| `--label AD` | Rastgele bir hasta seçer (`CN` sağlıklı) |
+| `--scan 12` | Belirli bir taramayı açar |
+| `--external` | Dış test hastanesinden seçer |
+
+Harita kabadır (yaklaşık 12 mm). Modelin nereye baktığını gösterir, hastalığın orada olduğunu kanıtlamaz.
 
 </details>
 
@@ -207,6 +225,7 @@ Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions
 | `src/hafiza/evaluation/` | Bütün modellerin ortak metrikleri |
 | `src/hafiza/models/` | 3D CNN mimarisi |
 | `src/hafiza/training/` | Eğitim döngüsü ve veri artırma |
+| `src/hafiza/explain/` | Kararın 3D ısı haritası |
 | `src/hafiza/remote/` | Google Colab'da hazırlık ve eğitim |
 | `tests/` | Testler |
 | `docs/` | Dokümanlar ve görseller |
