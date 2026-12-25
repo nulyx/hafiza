@@ -4,14 +4,14 @@ Eklenmesi planlanan özellikler. Tamamlananlar buradan silinip `DEVLOG.md` dosya
 
 ## Model
 
-- **Durum:** İlk hafif 3D CNN karşılaştırma modeliyle aynı düzeyde kaldı
+- **Durum:** İlk 3D CNN karşılaştırma modeliyle aynı düzeyde kaldı. Yeni mimari (517 bin parametre) ve genişletilmiş veri hazır, eğitilmesi bekleniyor
 - **Hedef:** Hafif kalarak karşılaştırma modelini açık farkla geçen, yüksek doğruluk (accuracy) veren bir model
 
 ## Veri
 
-- **Kaynak:** Şimdilik sadece [Radiata brain-structure](https://huggingface.co/datasets/radiata-ai/brain-structure)
-- **Seçim:** Sadece OASIS-1 ve OASIS-2 kısmı, 60 yaş ve üstü (571 tarama, 239 kişi)
-- **İleride:** MCI etiketi için ADNI, son test için AIBL (ikisi de başvuru gerektirir)
+- **Kaynak:** Radiata (OASIS-1 ve OASIS-2), BrainLat ve dış test için Zenodo 3935636, hepsi 60 yaş ve üstü
+- **Öncelik:** Başvuru istemeyen, herkese açık veriler
+- **İleride:** MCI etiketi için ADNI (başvuru gerektirir)
 
 ## Girdi
 

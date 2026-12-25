@@ -13,6 +13,7 @@ def scans():
         rows += [(f"p{number}", label, sex)] * (1 + number % 3)
     rows += [(f"both{number}", label, "male") for number in range(5) for label in ("CN", "AD")]
     table = pd.DataFrame(rows, columns=["person_id", "label", "sex"])
+    table["cohort"] = "one"
     return table.assign(fold=assign_folds(table))
 
 
@@ -20,6 +21,19 @@ def test_folds_never_split_a_person_and_stay_balanced(scans):
     assert (scans.groupby("person_id")["fold"].nunique() == 1).all()
     people = scans.drop_duplicates("person_id")
     assert people["fold"].value_counts().tolist() == [21] * N_FOLDS
+
+
+def test_every_dataset_is_spread_over_all_folds():
+    rows = [
+        (f"{cohort}{number}", label, "male", cohort)
+        for cohort, count in {"big": 50, "small": 10}.items()
+        for label in ("AD", "CN")
+        for number in (range(count) if label == "AD" else range(count, 2 * count))
+    ]
+    table = pd.DataFrame(rows, columns=["person_id", "label", "sex", "cohort"])
+    counts = table.assign(fold=assign_folds(table)).groupby(["cohort", "label", "fold"]).size()
+    assert set(counts["big"]) == {10}
+    assert set(counts["small"]) == {2}
 
 
 @pytest.mark.parametrize("test_fold", range(N_FOLDS))

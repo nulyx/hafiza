@@ -24,3 +24,27 @@ def compute_metrics(
         "sensitivity_ad": float(sensitivity_ad),
         "sensitivity_cn": float(sensitivity_cn),
     }
+
+
+def evaluate_scans(predictions: pd.DataFrame) -> dict[str, float]:
+    """Compute the metrics of a table with the columns person_id, label and probability."""
+    return compute_metrics(
+        (predictions["label"] == "AD").to_numpy(),
+        predictions["probability"].to_numpy(),
+        person_weights(predictions["person_id"]),
+    )
+
+
+def summarize(
+    predictions: pd.DataFrame, external: pd.DataFrame | None, metrics: list[dict[str, float]]
+) -> dict:
+    """Collect the results per fold, per dataset and for the external hospital."""
+    table = pd.DataFrame(metrics).set_index("fold")
+    datasets = predictions["cohort"].str.split("-").str[0]
+    return {
+        "folds": metrics,
+        "mean": table.mean().to_dict(),
+        "std": table.std().to_dict() if len(table) > 1 else None,
+        "datasets": {name: evaluate_scans(part) for name, part in predictions.groupby(datasets)},
+        "external": None if external is None else evaluate_scans(external),
+    }

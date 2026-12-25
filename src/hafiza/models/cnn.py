@@ -1,47 +1,36 @@
-"""A small ConvNeXt-style 3D CNN."""
+"""A light 3D network that compares the left and the right hippocampus.
+
+The box is cut in the middle and the right half is mirrored, so one small network can read
+both sides. This doubles the examples it learns from. A transformer layer then looks at both
+sides together, and the decision uses their average and their difference.
+"""
 
 import torch
 from torch import nn
 
-
-class Block(nn.Module):
-    """Depthwise convolution for shape, then two linear layers to mix the channels."""
-
-    def __init__(self, channels: int, drop_path: float):
-        super().__init__()
-        self.layers = nn.Sequential(
-            nn.Conv3d(channels, channels, kernel_size=5, padding=2, groups=channels),
-            nn.GroupNorm(1, channels),
-            nn.Conv3d(channels, 4 * channels, kernel_size=1),
-            nn.GELU(),
-            nn.Conv3d(4 * channels, channels, kernel_size=1),
-        )
-        self.drop_path = drop_path
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        change = self.layers(x)
-        if self.training and self.drop_path > 0:
-            # Skip the whole block for some samples, which works against memorizing.
-            keep = torch.rand(len(x), 1, 1, 1, 1, device=x.device) >= self.drop_path
-            change = change * keep / (1 - self.drop_path)
-        return x + change
+from hafiza.models.layers import AttentionPool, ConvBlock
 
 
 class HippocampusNet(nn.Module):
-    """Return one logit per crop. Positive values mean Alzheimer's disease."""
+    """Return one logit per crop. Positive values mean Alzheimer's disease.
+
+    Input is shaped (samples, 1, left-right, back-front, down-up). Mirroring it does not
+    change the output.
+    """
 
     def __init__(
         self,
-        channels: tuple[int, ...] = (16, 32, 64, 96),
-        depths: tuple[int, ...] = (0, 1, 2, 1),
+        channels: tuple[int, ...] = (32, 64, 128),
+        depths: tuple[int, ...] = (1, 3, 1),
+        heads: int = 4,
         drop_path: float = 0.1,
         dropout: float = 0.3,
     ):
         super().__init__()
-        # The full-size stage has no block, because it would triple the training time.
         layers: list[nn.Module] = [
-            nn.Conv3d(1, channels[0], kernel_size=3, padding=1),
+            nn.Conv3d(1, channels[0] // 2, kernel_size=3, padding=1),
             nn.GELU(),
+            nn.Conv3d(channels[0] // 2, channels[0], kernel_size=3, stride=2, padding=1),
         ]
         for stage, (width, depth) in enumerate(zip(channels, depths, strict=True)):
             if stage > 0:
@@ -50,18 +39,24 @@ class HippocampusNet(nn.Module):
                     nn.GroupNorm(1, previous),
                     nn.Conv3d(previous, width, kernel_size=2, stride=2),
                 ]
-            layers += [Block(width, drop_path) for _ in range(depth)]
-        self.features = nn.Sequential(*layers)
+            layers += [ConvBlock(width, drop_path) for _ in range(depth)]
+        self.side = nn.Sequential(*layers)
+        width = channels[-1]
+        self.both_sides = nn.TransformerEncoderLayer(
+            width, heads, 2 * width, drop_path, "gelu", batch_first=True, norm_first=True
+        )
+        self.pool = AttentionPool(width)
         self.head = nn.Sequential(
-            nn.AdaptiveAvgPool3d(1),
-            nn.Flatten(),
-            nn.LayerNorm(channels[-1]),
-            nn.Dropout(dropout),
-            nn.Linear(channels[-1], 1),
+            nn.LayerNorm(2 * width), nn.Dropout(dropout), nn.Linear(2 * width, 1)
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.head(self.features(x)).squeeze(1)
+        left, right = x.chunk(2, dim=2)
+        sides = self.side(torch.cat([left, right.flip(2)]))
+        tokens = sides.flatten(2).transpose(1, 2)
+        tokens = self.both_sides(torch.cat(tokens.chunk(2), dim=1))
+        left, right = (self.pool(side) for side in tokens.chunk(2, dim=1))
+        return self.head(torch.cat([(left + right) / 2, (left - right).abs()], dim=1)).squeeze(1)
 
 
 def count_parameters(model: nn.Module) -> int:

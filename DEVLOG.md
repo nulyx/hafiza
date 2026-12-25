@@ -15,3 +15,8 @@ Eklenen özellikler, en yeni tarih üstte.
 - Hafif 3D CNN ve eğitim döngüsü eklendi (`python -m hafiza.training.run`): ConvNeXt tarzı, 252.289 parametre.
 - Google Colab'da eğitim eklendi (`python -m hafiza.remote.colab`): veri parçalar halinde yüklenir, sonuçlar geri indirilir.
 - İlk 3D CNN eğitildi: 5 kat, her katta 3 tekrar, T4 üzerinde 15 model. Balanced accuracy 0,699 (sapma 0,079), AUC 0,791 (sapma 0,065). Karşılaştırma modelinden anlamlı biçimde iyi değil. Modeller `v0.1.0` sürümünde.
+- Model yenilendi: ConvNeXt V2 blokları, iki hipokampusu aynı ağla okuyan sağ-sol karşılaştırma ve bir dikkat katmanı, 517.186 parametre. Henüz eğitilmedi.
+- BrainLat (209 kişi) ve Zenodo (52 kişi) eklendi. Üç veri seti tek komutla indirilip hazırlanır (`python -m hafiza.data.download`).
+- Ham taramalar için işleme hattı eklendi: beyni ayırma, parlaklık düzeltme, standart konuma hizalama ve kalite kontrolü.
+- Eğitim 15 modelden 5 modele indi (her kat için 1). İlerleme `tqdm` ile gösterilir.
+- Colab eğitimi tek komut oldu (`python -m hafiza.remote.train`): oturumu açar, veriyi parça parça yükler, eğitir, modelleri indirir ve oturumu kapatır.

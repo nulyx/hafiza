@@ -2,6 +2,7 @@
 
 import copy
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -17,12 +18,12 @@ from hafiza.training.augment import augment
 
 @dataclass(frozen=True)
 class Config:
-    epochs: int = 300
-    warmup_epochs: int = 10
+    epochs: int = 150
+    warmup_epochs: int = 5
     # Stop when the validation loss has not improved for this many epochs.
-    patience: int = 80
+    patience: int = 40
     batch_size: int = 16
-    learning_rate: float = 1e-3
+    learning_rate: float = 3e-4
     weight_decay: float = 0.05
     label_smoothing: float = 0.1
     ema_decay: float = 0.99
@@ -31,6 +32,7 @@ class Config:
 @dataclass
 class FoldResult:
     probability: np.ndarray
+    external_probability: np.ndarray | None
     best_epoch: int
     history: list[dict[str, float]]
     state: dict[str, torch.Tensor]
@@ -44,10 +46,10 @@ def pick_one_scan_per_person(person_ids: np.ndarray, rng: np.random.Generator) -
 
 
 def predict(model: torch.nn.Module, crops: torch.Tensor, batch_size: int = 32) -> torch.Tensor:
-    """Return logits averaged over each crop and its mirror image."""
+    """Return one logit per crop."""
     model.eval()
     with torch.inference_mode(), torch.autocast(crops.device.type, enabled=crops.is_cuda):
-        parts = [(model(part) + model(part.flip(2))) / 2 for part in crops.split(batch_size)]
+        parts = [model(part) for part in crops.split(batch_size)]
     return torch.cat(parts).float()
 
 
@@ -59,12 +61,19 @@ def _learning_rate_factor(epoch: int, config: Config) -> float:
 
 
 def train_fold(
-    crops: torch.Tensor, scans: pd.DataFrame, test_fold: int, config: Config, seed: int = 0
+    crops: torch.Tensor,
+    scans: pd.DataFrame,
+    test_fold: int,
+    config: Config,
+    seed: int = 0,
+    external: torch.Tensor | None = None,
+    on_epoch: Callable[[dict[str, float]], None] | None = None,
 ) -> FoldResult:
     """Train on three folds, choose the epoch on the validation fold, predict the test fold.
 
     `crops` is shaped (scans, 1, x, y, z), has the same order as `scans`, and is already on
-    the device to train on.
+    the device to train on. `external` crops are only predicted, never used for training or
+    for choosing the epoch. `on_epoch` is called with the losses after every epoch.
     """
     device = crops.device
     torch.manual_seed(seed)
@@ -79,8 +88,11 @@ def train_fold(
 
     std, mean = torch.std_mean(crops[rows].float())
 
+    def normalize(part: torch.Tensor) -> torch.Tensor:
+        return (part.float() - mean) / std
+
     def prepare(indices: np.ndarray) -> torch.Tensor:
-        return (crops[indices].float() - mean) / std
+        return normalize(crops[indices])
 
     validation_crops = prepare(validation_rows)
     validation_target = target[validation_rows]
@@ -135,6 +147,8 @@ def train_fold(
                 "validation_loss": validation_loss.item(),
             }
         )
+        if on_epoch is not None:
+            on_epoch(history[-1])
         if history[-1]["validation_loss"] < best_loss:
             best_loss, best_epoch = history[-1]["validation_loss"], epoch
             best_state = copy.deepcopy(average.state_dict())
@@ -145,7 +159,14 @@ def train_fold(
         raise RuntimeError("Validation loss was never finite")
     average.load_state_dict(best_state)
     probability = predict(average, prepare(test_rows)).sigmoid().cpu().numpy()
+    external_probability = None
+    if external is not None:
+        external_probability = predict(average, normalize(external)).sigmoid().cpu().numpy()
     state = {name: value.cpu() for name, value in best_state.items()}
     return FoldResult(
-        probability, best_epoch, history, state | {"mean": mean.cpu(), "std": std.cpu()}
+        probability,
+        external_probability,
+        best_epoch,
+        history,
+        state | {"mean": mean.cpu(), "std": std.cpu()},
     )

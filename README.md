@@ -24,24 +24,26 @@ Hipokampus, hafızayla ilgili küçük bir beyin bölgesidir ve Alzheimer'da erk
 
 ```mermaid
 flowchart LR
-    A["🧠 <b>MRI</b><br>571 tarama"] --> B["👥 <b>Eşleştirme</b><br>239 kişi"]
+    A["🧠 <b>MRI</b><br>780 tarama"] --> B["👥 <b>Eşleştirme</b><br>448 kişi"]
     B --> C["✂️ <b>Kesim</b><br>hipokampus kutusu"]
     C --> D["🔀 <b>Bölme</b><br>kişiye göre 5 kat"]
     D --> E["📏 <b>Karşılaştırma</b><br>basit model"]
-    D --> F["🤖 <b>3D CNN</b><br>252 bin parametre"]
+    D --> F["🤖 <b>3D CNN</b><br>517 bin parametre"]
+    F --> G["🏥 <b>Dış test</b><br>başka bir hastane"]
     classDef veri fill:#1e1e24,stroke:#89b4fa,stroke-width:2px,color:#e6e6ea
     classDef islem fill:#1e1e24,stroke:#cba6f7,stroke-width:2px,color:#e6e6ea
     classDef hazir fill:#1e1e24,stroke:#8fb573,stroke-width:2px,color:#e6e6ea
     class A,B veri
     class C,D islem
-    class E,F hazir
+    class E,F,G hazir
 ```
 
 | Özellik | Ne işe yarar |
 | --- | --- |
 | 🎯 **Hipokampus odaklı** | İki hipokampusu içeren 96×72×60 mm'lik kutu, tüm beynin yaklaşık 14'te biri |
 | 🧊 **Gerçek 3D** | Tek tek kesitlere değil, hacmin kendisine bakar |
-| 🪶 **Hafif model** | Az veriye uygun, 252 bin parametreli küçük ve modern bir CNN |
+| 🪞 **Sağ-sol karşılaştırma** | Aynı küçük ağ iki hipokampusu da okur, sonra ikisinin ortalamasına ve farkına bakar |
+| 🪶 **Hafif model** | ConvNeXt V2 blokları ve bir dikkat (attention) katmanı, toplam 517 bin parametre |
 | 👥 **Kişiye göre bölme** | Aynı kişi hiçbir zaman hem eğitimde hem testte yer almaz |
 | 🔍 **Tekrar eden kişiler** | İki veri setinde farklı kimlikle geçen 109 kişi görüntüden bulunup birleştirildi |
 
@@ -53,22 +55,25 @@ Görev, sağlıklı (CN) ve Alzheimer (AD) taramalarını ayırmak. Değerler 5 
 | --- | :---: | :---: | :---: |
 | Yaş, cinsiyet, kafa içi hacmi | %52,1 | 0,562 | ✅ |
 | **Bunlar + kutudaki sıvı oranı** | **%69,4** | **0,761** | ✅ |
-| 3D CNN | %69,9 | 0,791 | ✅ |
+| İlk 3D CNN ([v0.1.0](https://github.com/nulyx/hafiza/releases/tag/v0.1.0)) | %69,9 | 0,791 | ✅ |
+| Yeni 3D CNN, genişletilmiş veri | – | – | ⏳ eğitilecek |
 
 > [!NOTE]
 > Rastgele tahmin %50 dengeli doğruluk ve 0,5 AUC verir. 3D CNN'in geçmesi gereken çıta kalın yazılan satırdır.
 > İlk 3D CNN bu çıtayla aynı düzeydedir: 0,5 puanlık fark, katlar arasındaki yaklaşık 8 puanlık sapmanın çok altında kalır.
+> Tablodaki sonuçlar sadece OASIS verisiyle alındı. Yeni model eğitilince karşılaştırma modeli de aynı yeni veriyle ölçülür.
 
 ## Veri
 
-[Radiata brain-structure](https://huggingface.co/datasets/radiata-ai/brain-structure) setinin OASIS-1 ve OASIS-2 kısmı, 60 yaş ve üstü kullanılır.
+Üç açık veri setinin 60 yaş ve üstü taramaları kullanılır. Hiçbiri başvuru veya üyelik istemez.
 
-| | Kişi |
-| --- | :---: |
-| 🟣 Sadece Alzheimer (AD) | 116 |
-| 🔵 Sadece sağlıklı (CN) | 109 |
-| 🟡 İki etiketi de olan | 14 |
-| **Toplam** | **239** |
+| Veri seti | AD | CN | Boyut | Kullanım | Lisans |
+| --- | :---: | :---: | :---: | --- | --- |
+| [Radiata](https://huggingface.co/datasets/radiata-ai/brain-structure) (OASIS-1 ve OASIS-2, ABD) | 130 | 123 | 1,2 GB | Eğitim ve test | Sayfasındaki şartlar |
+| [BrainLat](https://doi.org/10.7303/syn51549340) (Latin Amerika), [FOMO260K](https://huggingface.co/datasets/FOMO-MRI/FOMO260K) içindeki kopyası | 109 | 100 | 3,6 GB | Eğitim ve test | CC0 |
+| [Zenodo 3935636](https://zenodo.org/records/3935636) (İspanya) | 35 | 17 | 0,5 GB | Sadece dış test | CC BY 4.0 |
+
+Sayılar kişi sayısıdır. OASIS'te 14 kişinin zamanla etiketi değiştiği için bu kişiler iki sütunda da sayılır, toplam 239 kişidir. BrainLat'ta yalnızca hem hasta hem sağlıklı kişilerin çekildiği cihazlar kullanılır, nedeni [METHODS.md](METHODS.md) dosyasındadır.
 
 Veriler bu depoda bulunmaz, `data/` klasörünün içeriği git'e eklenmez. Her veri seti kendi kullanım şartlarına tabidir.
 
@@ -94,7 +99,13 @@ python -m venv .venv
 **3. Kalanları kur**
 
 ```sh
-.venv/bin/pip install -e ".[dev]"
+.venv/bin/pip install -e ".[dev,colab]"
+```
+
+**4. Google hesabına bağlan** (sadece Colab'da eğitmek için, bir kez)
+
+```sh
+.venv/bin/colab sessions
 ```
 
 ## Kullanım
@@ -103,31 +114,54 @@ Komutlar proje klasöründe, bu sırayla çalıştırılır:
 
 | Komut | Ne yapar |
 | --- | --- |
-| `.venv/bin/python -m hafiza.data.radiata` | 📥 Taramaları indirir (yaklaşık 1,2 GB) |
-| `.venv/bin/python -m hafiza.data.prepare` | 🧹 Kişileri eşleştirir, kesimleri ve katları hazırlar |
-| `.venv/bin/python -m hafiza.baseline.run` | 📏 Karşılaştırma modelini dener |
-| `.venv/bin/python -m hafiza.training.run --seeds 3` | 🤖 3D CNN'i eğitir (NVIDIA ekran kartı önerilir) |
+| `.venv/bin/python -m hafiza.data.download` | 📥 Üç veri setini indirir, açar ve eğitime hazırlar |
+| `.venv/bin/python -m hafiza.remote.train` | 🤖 Colab'ı açar, modeli eğitir, indirir ve Colab'ı kapatır |
 
-Eğitilmiş modeller [Releases](https://github.com/nulyx/hafiza/releases) sayfasındadır.
+İki komut da ilerlemeyi yüzde olarak gösterir. Yarıda kesilirse aynı komut kaldığı yerden devam eder.
+
+İlk sürümün modelleri [Releases](https://github.com/nulyx/hafiza/releases) sayfasındadır. Mimari değiştiği için onlar sadece `v0.1.0` etiketindeki kodla çalışır.
 
 <details>
-<summary><b>Google Colab'da eğitim</b></summary>
+<summary><b>Veri hazırlığında neler olur</b></summary>
 
 <br>
 
-Ekran kartı yoksa eğitim, terminalden Colab T4 üzerinde yapılabilir. 15 model yaklaşık 75 dakika sürer.
+1. Büyük arşivlerin içinden sadece gereken dosyalar indirilir (yeni veriler 4,1 GB).
+2. Ham taramalarda beyin kafatasından ayrılır, parlaklık düzeltilir ve beyin standart konuma getirilir. Bilgisayar kullanılabilir kalsın diye işlemcinin en fazla yarısı kullanılır, bu adım 1 saat kadar sürebilir.
+3. Hizalaması bozuk çıkan taramalar elenir ve ekrana yazılır.
+4. Aynı kişinin farklı kimlikleri birleştirilir, hipokampus kutusu kesilir ve kişiler 5 kata bölünür.
 
-```sh
-.venv/bin/pip install -e ".[colab]"
-.venv/bin/colab new -s hafiza --gpu T4
-.venv/bin/python -m hafiza.remote.colab send
-.venv/bin/python -m hafiza.remote.colab start --seeds 3
-.venv/bin/python -m hafiza.remote.colab status
-.venv/bin/python -m hafiza.remote.colab fetch
-.venv/bin/colab stop -s hafiza
-```
+Sonuçlar `data/processed` klasörüne yazılır. Sadece hazırlığı tekrarlamak için: `.venv/bin/python -m hafiza.data.prepare`
 
-`send` veriyi 5 MB'lık parçalar halinde yükler ve doğrular. `fetch` sonuçları `data/runs/cnn` klasörüne indirir. Oturum açık kaldıkça Colab birimi harcanır, bu yüzden iş bitince kapatılmalıdır.
+</details>
+
+<details>
+<summary><b>Colab'da eğitim</b></summary>
+
+<br>
+
+Script T4 ekran kartlı bir oturum açar, veriyi 5 MB'lık parçalar halinde yükler ve 5 model eğitir. Sonuçlar `data/runs/<tarih>` klasörüne iner ve karşılaştırma tablosu ekrana yazılır.
+
+| Durum | Ne olur |
+| --- | --- |
+| Ctrl+C veya internet kesintisi | Eğitim Colab'da sürer, aynı komut yeniden bağlanır |
+| Eğitim hata verirse | Hata ekrana yazılır, oturum kapanır |
+| Modeller indirilemezse | Oturum açık kalır, aynı komut tekrar dener |
+| Eğitimden vazgeçmek | `.venv/bin/python -m hafiza.remote.train --stop` |
+
+Oturum açık kaldıkça Colab birimi harcanır. Kişisel bilgilerden yaş ve cinsiyet Colab'a gönderilmez.
+
+</details>
+
+<details>
+<summary><b>Tek tek çalıştırılabilen adımlar</b></summary>
+
+<br>
+
+| Komut | Ne yapar |
+| --- | --- |
+| `.venv/bin/python -m hafiza.baseline.run` | 📏 Karşılaştırma modelini dener |
+| `.venv/bin/python -m hafiza.training.run` | 🤖 Modeli bu bilgisayarda eğitir (NVIDIA ekran kartı önerilir) |
 
 </details>
 
@@ -140,7 +174,8 @@ Ekran kartı yoksa eğitim, terminalden Colab T4 üzerinde yapılabilir. 15 mode
 | --- | --- |
 | `.venv/bin/ruff check .` | Kod hatalarını arar |
 | `.venv/bin/ruff format .` | Kodu biçimlendirir |
-| `.venv/bin/pytest` | Testleri çalıştırır |
+| `.venv/bin/pytest -m "not model"` | Hafif testleri çalıştırır |
+| `.venv/bin/pytest` | Model çalıştıranlar dahil bütün testleri çalıştırır |
 
 Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions üzerinde de çalışır.
 
@@ -153,7 +188,9 @@ Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions
 
 | Klasör | İçerik |
 | --- | --- |
-| `src/hafiza/data/` | İndirme, eşleştirme, kesim ve bölme |
+| `src/hafiza/data/` | Eşleştirme, kesim ve bölme |
+| `src/hafiza/data/sources/` | Veri setlerini indirme |
+| `src/hafiza/data/process/` | Ham taramaları standart hale getirme |
 | `src/hafiza/baseline/` | Karşılaştırma modeli |
 | `src/hafiza/evaluation/` | Bütün modellerin ortak metrikleri |
 | `src/hafiza/models/` | 3D CNN mimarisi |
@@ -171,6 +208,7 @@ Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions
 - [x] Hipokampus kesimi ve kişiye göre bölme
 - [x] Karşılaştırma modeli
 - [x] Hafif 3D CNN ile CN / AD ayrımı
+- [x] Daha fazla açık veri ve başka hastaneden dış test
 - [ ] Karşılaştırma modelini açık farkla geçmek
 - [ ] Tüm beyinle karşılaştırma
 - [ ] Hafif bilişsel bozukluğu (MCI) da ekleyen üç sınıflı model

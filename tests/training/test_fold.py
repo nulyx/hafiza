@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 import torch
 from sklearn.metrics import roc_auc_score
 
@@ -18,6 +19,7 @@ def test_every_person_is_picked_exactly_once():
     assert seen == set(range(6))
 
 
+@pytest.mark.model
 def test_training_learns_an_obvious_difference():
     torch.set_num_threads(2)
     scans = pd.DataFrame(
@@ -27,10 +29,13 @@ def test_training_learns_an_obvious_difference():
             "fold": [number // 2 % 5 for number in range(50)],
         }
     )
-    crops = torch.randn(50, 1, 8, 8, 8) * 0.2
+    crops = torch.randn(50, 1, 16, 8, 8) * 0.2
     crops[::2, :, 2:6, 2:6, 2:6] += 2
+    seen = []
     config = Config(epochs=12, warmup_epochs=2, learning_rate=3e-3, ema_decay=0.8)
-    result = train_fold(crops, scans, test_fold=0, config=config)
+    result = train_fold(crops, scans, 0, config, external=crops[:6], on_epoch=seen.append)
     test = split_scans(scans, 0)[2]
     assert result.probability.shape == (len(test),)
     assert roc_auc_score(test["label"] == "AD", result.probability) > 0.9
+    assert result.external_probability.shape == (6,)
+    assert seen == result.history

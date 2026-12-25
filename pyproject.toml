@@ -11,12 +11,14 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
+    "deepbet>=1.0.2",
     "huggingface-hub>=1.0",
     "matplotlib>=3.10",
     "nibabel>=5.3",
     "numpy>=2.0",
     "pandas>=2.2",
     "scikit-learn>=1.6",
+    "SimpleITK>=2.5",
     "torch>=2.6",
     "tqdm>=4.67",
 ]
@@ -33,6 +35,7 @@ packages = ["src/hafiza"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["model: runs a neural network, too heavy for a small computer"]
 
 [tool.ruff]
 line-length = 100

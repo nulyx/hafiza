@@ -7,14 +7,17 @@ N_FOLDS = 5
 
 
 def assign_folds(scans: pd.DataFrame, seed: int = 0) -> pd.Series:
-    """Return a fold number for every scan, balanced by diagnosis and sex across people."""
+    """Return a fold number for every scan, balanced by dataset, diagnosis and sex."""
     people = scans.groupby("person_id").agg(
-        labels=("label", lambda values: "+".join(sorted(set(values)))), sex=("sex", "first")
+        labels=("label", lambda values: "+".join(sorted(set(values)))),
+        sex=("sex", "first"),
+        cohort=("cohort", "first"),
     )
     # People with both labels are too few to be balanced by sex as well.
     groups = people["labels"].where(
         people["labels"].str.contains("+", regex=False), people["labels"] + "_" + people["sex"]
     )
+    groups = people["cohort"] + "_" + groups
     splitter = StratifiedKFold(N_FOLDS, shuffle=True, random_state=seed)
     folds = pd.Series(-1, index=people.index)
     for fold, (_, members) in enumerate(splitter.split(people, groups)):

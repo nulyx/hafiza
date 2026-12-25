@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from hafiza.data.radiata import select_scans
+from hafiza.data.sources.radiata import select_scans
 
 
 def make_metadata(rows):

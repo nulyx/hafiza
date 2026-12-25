@@ -45,14 +45,6 @@ def test_damaged_part_is_noticed(data_dir, tmp_path):
     assert b"damaged or missing parts: [1]" in result.stderr
 
 
-def test_code_only_bundle_has_no_data(tmp_path):
-    parts = split_parts(build_bundle(None), tmp_path / "parts")
-    _, join = run_join(parts, tmp_path / "target")
-    assert join().returncode == 0
-    assert (tmp_path / "target/src/hafiza/training/run.py").exists()
-    assert not (tmp_path / "target/data").exists()
-
-
-def test_files_carry_the_current_time():
-    with tarfile.open(fileobj=io.BytesIO(build_bundle(None)), mode="r:gz") as archive:
+def test_files_carry_the_current_time(data_dir):
+    with tarfile.open(fileobj=io.BytesIO(build_bundle(data_dir)), mode="r:gz") as archive:
         assert all(abs(member.mtime - time.time()) < 60 for member in archive.getmembers())

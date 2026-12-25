@@ -44,10 +44,11 @@ def random_affine(batch: torch.Tensor) -> torch.Tensor:
 
 
 def augment(batch: torch.Tensor) -> torch.Tensor:
-    """Apply all random changes to a batch shaped (samples, 1, left-right, back-front, up)."""
+    """Apply all random changes to a batch shaped (samples, 1, left-right, back-front, up).
+
+    Mirroring is not needed, because the network gives the same answer for mirrored crops.
+    """
     batch = random_affine(batch)
-    mirrored = torch.rand(len(batch), device=batch.device) < 0.5
-    batch = torch.where(mirrored[:, None, None, None, None], batch.flip(2), batch)
     shape = (len(batch), 1, 1, 1, 1)
     batch = batch * (1 + _uniform(shape, 0.1, batch.device)) + _uniform(shape, 0.1, batch.device)
     return batch + torch.randn_like(batch) * 0.05

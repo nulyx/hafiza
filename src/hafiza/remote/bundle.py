@@ -14,7 +14,7 @@ import hafiza
 # Large uploads to Colab fail, so files are sent in parts of this size.
 PART_BYTES = 5_000_000
 # Age, sex and scanner details are not needed for training and stay on this computer.
-SENT_COLUMNS = ["person_id", "label", "fold"]
+SENT_COLUMNS = ["person_id", "label", "cohort", "fold"]
 
 
 def _add_bytes(archive: tarfile.TarFile, name: str, content: bytes) -> None:
@@ -26,19 +26,23 @@ def _add_bytes(archive: tarfile.TarFile, name: str, content: bytes) -> None:
 
 
 def _add_data(archive: tarfile.TarFile, data_dir: Path) -> None:
-    crops = io.BytesIO()
-    np.save(crops, np.load(data_dir / "crops.npy", mmap_mode="r").astype(np.float16))
-    table = pd.read_csv(data_dir / "scans.csv")[SENT_COLUMNS].to_csv(index=False)
-    _add_bytes(archive, "data/scans.csv", table.encode())
-    _add_bytes(archive, "data/crops.npy", crops.getvalue())
+    for prefix in ("", "external_"):
+        if not (data_dir / f"{prefix}scans.csv").is_file():
+            continue
+        crops = io.BytesIO()
+        source = np.load(data_dir / f"{prefix}crops.npy", mmap_mode="r")
+        np.save(crops, source.astype(np.float16))
+        table = pd.read_csv(data_dir / f"{prefix}scans.csv")
+        table = table[[column for column in SENT_COLUMNS if column in table]]
+        _add_bytes(archive, f"data/{prefix}scans.csv", table.to_csv(index=False).encode())
+        _add_bytes(archive, f"data/{prefix}crops.npy", crops.getvalue())
 
 
-def build_bundle(data_dir: Path | None) -> bytes:
-    """Return a tar.gz with the package source and, if a folder is given, its data."""
+def build_bundle(data_dir: Path) -> bytes:
+    """Return a tar.gz with the package source and the training data."""
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz", compresslevel=6) as archive:
-        if data_dir is not None:
-            _add_data(archive, data_dir)
+        _add_data(archive, data_dir)
         source = Path(hafiza.__file__).parent
         for path in sorted(source.rglob("*.py")):
             _add_bytes(
