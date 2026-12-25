@@ -3,6 +3,7 @@
 Usage: python -m hafiza.data.prepare
 """
 
+import argparse
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -14,7 +15,7 @@ import pandas as pd
 from hafiza.data.crop import crop_hippocampus, shrink_brain
 from hafiza.data.folds import assign_folds
 from hafiza.data.process.standard import build_template, standardize_all, stay_in_background
-from hafiza.data.similarity import group_people, load_brain_matrix, similarity_matrix
+from hafiza.data.similarity import brain_rows, group_people, similarity_matrix
 from hafiza.data.sources import brainlat, radiata, zenodo
 from hafiza.progress import tqdm
 
@@ -24,6 +25,9 @@ SAME_PERSON_THRESHOLD = 0.55
 DEFAULT_OUTPUT = Path("data/processed")
 # Aligned brains of the raw datasets, kept so that an interrupted run can continue.
 DEFAULT_WORK = Path("data/interim")
+
+# Files of the hospital that is only used as the last test start with this.
+EXTERNAL = "external_"
 
 COLUMNS = [
     "person_id",
@@ -65,15 +69,31 @@ def prepare_radiata(root: Path = radiata.DEFAULT_DIR) -> pd.DataFrame:
     )
 
 
-def add_person_ids(scans: pd.DataFrame) -> pd.DataFrame:
-    """Give scans of the same person one id, also when the person has several ids."""
-    matrix = load_brain_matrix([Path(path) for path in scans["path"]])
-    people = group_people(
-        scans["participant_id"].tolist(), similarity_matrix(matrix), SAME_PERSON_THRESHOLD
-    )
-    if repeated := scans["participant_id"].nunique() - len(set(people)):
-        print(f"{scans['cohort'].iloc[0]}: {repeated} ids belong to a person with another id")
-    return scans.assign(person_id=people)
+def find_people(scans: pd.DataFrame, brains: np.ndarray) -> pd.Series:
+    """Give scans of the same person one id, also when the person has several ids.
+
+    Every cohort is searched on its own. Scans of one hospital look a bit alike, so a search
+    over several hospitals would mistake different people for the same person.
+    """
+    people = pd.Series("", index=scans.index, name="person_id")
+    for cohort, part in scans.reset_index(drop=True).groupby("cohort"):
+        similarity = similarity_matrix(brain_rows(brains[part.index.to_numpy()]))
+        ids = part["participant_id"].tolist()
+        found = group_people(ids, similarity, SAME_PERSON_THRESHOLD)
+        people.iloc[part.index] = found
+        if repeated := len(set(ids)) - len(set(found)):
+            print(f"{cohort}: {repeated} ids belong to a person with another id")
+    return people
+
+
+def save_table(scans: pd.DataFrame, brains: np.ndarray, output: Path, prefix: str) -> None:
+    """Find repeated people, assign the folds and save the table."""
+    scans = scans.assign(person_id=find_people(scans, brains))
+    columns = COLUMNS
+    if prefix != EXTERNAL:
+        scans["fold"] = assign_folds(scans)
+        columns = [*COLUMNS, "fold"]
+    scans[columns].to_csv(output / f"{prefix}scans.csv", index=False)
 
 
 def save(scans: pd.DataFrame, output: Path, prefix: str, title: str) -> None:
@@ -82,8 +102,14 @@ def save(scans: pd.DataFrame, output: Path, prefix: str, title: str) -> None:
     crops, brains = load_inputs(scans["path"].tolist(), title)
     np.save(output / f"{prefix}crops.npy", crops)
     np.save(output / f"{prefix}brains.npy", brains)
-    columns = [*COLUMNS, "fold"] if "fold" in scans else COLUMNS
-    scans[columns].to_csv(output / f"{prefix}scans.csv", index=False)
+    save_table(scans, brains, output, prefix)
+
+
+def refresh_tables(output: Path = DEFAULT_OUTPUT) -> None:
+    """Find repeated people and assign the folds again, using the saved images."""
+    for prefix in ("", EXTERNAL):
+        brains = np.load(output / f"{prefix}brains.npy", mmap_mode="r")
+        save_table(pd.read_csv(output / f"{prefix}scans.csv"), brains, output, prefix)
 
 
 def prepare(
@@ -103,16 +129,14 @@ def prepare(
             template,
             f"{name}: processing",
         )
-    print("Looking for people who appear more than once")
-    scans = pd.concat([add_person_ids(oasis), add_person_ids(raw["BrainLat"])], ignore_index=True)
-    scans["fold"] = assign_folds(scans)
-    save(scans, output, "", "Cutting hippocampus boxes")
-    save(add_person_ids(raw["Zenodo"]), output, "external_", "Cutting external boxes")
+    scans = pd.concat([oasis, raw["BrainLat"]], ignore_index=True)
+    save(scans, output, "", "Saving the model inputs")
+    save(raw["Zenodo"], output, EXTERNAL, "Saving the external test")
 
 
 def summarize(output: Path = DEFAULT_OUTPUT) -> str:
     """Return the number of people of every dataset and label."""
-    tables = [pd.read_csv(output / f"{prefix}scans.csv") for prefix in ("", "external_")]
+    tables = [pd.read_csv(output / f"{prefix}scans.csv") for prefix in ("", EXTERNAL)]
     scans = pd.concat(tables)
     return scans.pivot_table(
         index="cohort", columns="label", values="person_id", aggfunc="nunique", fill_value=0
@@ -120,5 +144,12 @@ def summarize(output: Path = DEFAULT_OUTPUT) -> str:
 
 
 if __name__ == "__main__":
-    prepare()
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--only-tables", action="store_true", help="keep the images, renew people and folds"
+    )
+    if parser.parse_args().only_tables:
+        refresh_tables()
+    else:
+        prepare()
     print(f"\nPeople per dataset:\n{summarize()}\n\nSaved to {DEFAULT_OUTPUT}")

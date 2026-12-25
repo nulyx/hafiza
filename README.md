@@ -24,7 +24,7 @@ Hipokampus, hafızayla ilgili küçük bir beyin bölgesidir ve Alzheimer'da erk
 
 ```mermaid
 flowchart LR
-    A["🧠 <b>MRI</b><br>780 tarama"] --> B["👥 <b>Eşleştirme</b><br>448 kişi"]
+    A["🧠 <b>MRI</b><br>778 tarama"] --> B["👥 <b>Eşleştirme</b><br>444 kişi"]
     B --> C["✂️ <b>Kesim</b><br>hipokampus kutusu"]
     C --> D["🔀 <b>Bölme</b><br>kişiye göre 5 kat"]
     D --> E["📏 <b>Karşılaştırma</b><br>basit model"]
@@ -51,17 +51,26 @@ flowchart LR
 
 Görev, sağlıklı (CN) ve Alzheimer (AD) taramalarını ayırmak. Değerler 5 katlı çapraz doğrulamanın ortalamasıdır.
 
+**Şimdiki veri (OASIS ve BrainLat, 444 kişi)**
+
+| Model | Dengeli doğruluk | AUC | Durum |
+| --- | :---: | :---: | :---: |
+| Yaş, cinsiyet, kafa içi hacmi | %58,6 | 0,610 | ✅ |
+| **Bunlar + kutudaki sıvı oranı** | **%70,3** | **0,778** | ✅ |
+| Yeni 3D CNN | – | – | ⏳ eğitilecek |
+
+**İlk sürüm (sadece OASIS, 239 kişi)**
+
 | Model | Dengeli doğruluk | AUC | Durum |
 | --- | :---: | :---: | :---: |
 | Yaş, cinsiyet, kafa içi hacmi | %52,1 | 0,562 | ✅ |
-| **Bunlar + kutudaki sıvı oranı** | **%69,4** | **0,761** | ✅ |
+| Bunlar + kutudaki sıvı oranı | %69,4 | 0,761 | ✅ |
 | İlk 3D CNN ([v0.1.0](https://github.com/nulyx/hafiza/releases/tag/v0.1.0)) | %69,9 | 0,791 | ✅ |
-| Yeni 3D CNN, genişletilmiş veri | – | – | ⏳ eğitilecek |
 
 > [!NOTE]
 > Rastgele tahmin %50 dengeli doğruluk ve 0,5 AUC verir. 3D CNN'in geçmesi gereken çıta kalın yazılan satırdır.
-> İlk 3D CNN bu çıtayla aynı düzeydedir: 0,5 puanlık fark, katlar arasındaki yaklaşık 8 puanlık sapmanın çok altında kalır.
-> Tablodaki sonuçlar sadece OASIS verisiyle alındı. Yeni model eğitilince karşılaştırma modeli de aynı yeni veriyle ölçülür.
+> İlk 3D CNN kendi verisindeki çıtayla aynı düzeydedir: 0,5 puanlık fark, katlar arasındaki yaklaşık 8 puanlık sapmanın çok altında kalır.
+> İki tablo farklı kişilerle ölçüldüğü için birbiriyle karşılaştırılmaz.
 
 ## Veri
 
@@ -70,7 +79,7 @@ Görev, sağlıklı (CN) ve Alzheimer (AD) taramalarını ayırmak. Değerler 5 
 | Veri seti | AD | CN | Boyut | Kullanım | Lisans |
 | --- | :---: | :---: | :---: | --- | --- |
 | [Radiata](https://huggingface.co/datasets/radiata-ai/brain-structure) (OASIS-1 ve OASIS-2, ABD) | 130 | 123 | 1,2 GB | Eğitim ve test | Sayfasındaki şartlar |
-| [BrainLat](https://doi.org/10.7303/syn51549340) (Latin Amerika), [FOMO260K](https://huggingface.co/datasets/FOMO-MRI/FOMO260K) içindeki kopyası | 109 | 100 | 3,6 GB | Eğitim ve test | CC0 |
+| [BrainLat](https://doi.org/10.7303/syn51549340) (Latin Amerika), [FOMO260K](https://huggingface.co/datasets/FOMO-MRI/FOMO260K) içindeki kopyası | 107 | 98 | 3,6 GB | Eğitim ve test | CC0 |
 | [Zenodo 3935636](https://zenodo.org/records/3935636) (İspanya) | 35 | 17 | 0,5 GB | Sadece dış test | CC BY 4.0 |
 
 Sayılar kişi sayısıdır. OASIS'te 14 kişinin zamanla etiketi değiştiği için bu kişiler iki sütunda da sayılır, toplam 239 kişidir. BrainLat'ta yalnızca hem hasta hem sağlıklı kişilerin çekildiği cihazlar kullanılır, nedeni [METHODS.md](METHODS.md) dosyasındadır.

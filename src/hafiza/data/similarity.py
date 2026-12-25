@@ -1,27 +1,15 @@
 """Compare scans with each other to find people who appear under several ids."""
 
 from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
-import nibabel as nib
 import numpy as np
 
 
-def load_small(path: Path) -> np.ndarray:
-    """Load a scan at half resolution by averaging 2x2x2 blocks."""
-    volume = np.asarray(nib.load(path).dataobj, dtype=np.float32)
-    x, y, z = (size // 2 for size in volume.shape)
-    blocks = volume[: x * 2, : y * 2, : z * 2].reshape(x, 2, y, 2, z, 2)
-    return blocks.mean(axis=(1, 3, 5))
-
-
-def load_brain_matrix(paths: Sequence[Path], workers: int = 4) -> np.ndarray:
-    """Stack scans as rows, keeping only voxels that are inside the brain in most scans."""
-    sample = np.stack([load_small(path) for path in paths[:: max(1, len(paths) // 20)]])
+def brain_rows(brains: np.ndarray) -> np.ndarray:
+    """Turn brains into rows, keeping only voxels that are inside the brain in most scans."""
+    sample = brains[:: max(1, len(brains) // 20)]
     mask = (sample > 0).mean(axis=0) > 0.9
-    with ThreadPoolExecutor(workers) as pool:
-        return np.stack(list(pool.map(lambda path: load_small(path)[mask], paths)))
+    return np.stack([brain[mask].astype(np.float32) for brain in brains])
 
 
 def _standardize(rows: np.ndarray) -> np.ndarray:

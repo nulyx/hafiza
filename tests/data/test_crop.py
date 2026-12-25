@@ -41,7 +41,8 @@ def test_small_brain_keeps_the_average_of_every_block():
 def test_saved_images_have_the_order_of_the_table(tmp_path):
     paths = [str(tmp_path / f"{number}.nii.gz") for number in range(3)]
     for number, path in enumerate(paths):
-        nib.save(nib.Nifti1Image(np.full(SHAPE, number, np.float32), AFFINE), path)
+        volume = np.random.default_rng(number).normal(number + 1, 0.1, SHAPE).astype(np.float32)
+        nib.save(nib.Nifti1Image(volume, AFFINE), path)
     names = ["person_id", "participant_id", "cohort", "scanner", "age", "sex", "label"]
     scans = pd.DataFrame({name: list("abc") for name in names})
     scans = scans.assign(total_intracranial_volume=1500, path=paths)
@@ -50,5 +51,6 @@ def test_saved_images_have_the_order_of_the_table(tmp_path):
         images = np.load(tmp_path / f"out/external_{name}.npy")
         assert images.shape == (3, *shape)
         assert images.dtype == np.float16
-        assert images.mean(axis=(1, 2, 3)).tolist() == [0, 1, 2]
+        means = images.astype(np.float32).mean(axis=(1, 2, 3))
+        assert means.tolist() == pytest.approx([1, 2, 3], abs=0.01)
     assert pd.read_csv(tmp_path / "out/external_scans.csv")["person_id"].tolist() == list("abc")

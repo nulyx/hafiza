@@ -21,6 +21,8 @@ Veri ve değerlendirme sırasında dikkat edilmesi gerekenler.
 - Eğitim, doğrulama ve test ayrımı kesite veya taramaya göre değil, **hastaya göre** yapılır.
 - Bir hastanın bütün kesitleri ve farklı tarihli taramaları aynı bölümde kalır.
 - OASIS-1 ve OASIS-2'de 109 ortak kişi vardır. Bölme `participant_id` ile değil, `data/processed/scans.csv` içindeki `person_id` ile yapılır.
+- BrainLat'ta da tekrar vardır: 193 ve 262 numaralar aynı kişidir, 121 ve 123 numaralarda ise aynı görüntü farklı yaş ve cinsiyetle kayıtlıdır. Bunlar tek kişi sayılır.
+- Tekrar eden kişiler her merkezin kendi içinde aranır. Aynı cihazdan çıkan taramalar birbirine benzediği için merkezler birlikte arandığında farklı kişiler karışabilir.
 - Radiata'nın hazır bölmesi kullanılmaz, çünkü 33 kişi birden fazla bölümde yer alır.
 - 5 katlı çapraz doğrulama yapılır. Katlar kişiye göre ayrılır, veri seti, tanı ve cinsiyete göre dengelenir (`fold` sütunu).
 - Her turda bir kat test, bir sonraki kat doğrulama, kalan üç kat eğitim içindir. Model seçimi sadece doğrulama katına bakılarak yapılır.

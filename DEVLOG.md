@@ -4,9 +4,11 @@ Eklenen özellikler, en yeni tarih üstte.
 
 ## 2026-12-26
 
-- Veri hazırlığı Colab'a taşındı (`python -m hafiza.remote.prepare`): taramalar T4 ekran kartlı makinede indirilip işlenir, bilgisayara sadece işlenmiş veri 5 MB'lık parçalarla iner. Henüz gerçek Colab'da denenmedi.
+- Veri hazırlığı Colab'a taşındı (`python -m hafiza.remote.prepare`): taramalar T4 ekran kartlı makinede indirilip işlenir, bilgisayara sadece işlenmiş veri 5 MB'lık parçalarla iner. İlk gerçek çalıştırmada tarama başına yaklaşık 6 saniye sürdü.
 - Beyin hizalama ekran kartında çalışacak şekilde yeniden yazıldı. Denenen 11 taramanın 10'unda benzerlik eskisinden yüksek, birinde 0,002 düşük.
 - Tüm beyin de 3 mm çözünürlükte kaydedilir, ileride kutuyla karşılaştırmak için.
+- Tekrar eden kişiler artık her merkezin kendi içinde aranır. Eski yöntem BrainLat'ın Kolombiya kısmında farklı 13 kişiyi başkalarıyla birleştiriyordu. Tablolar görüntüler değişmeden yenilenebilir (`python -m hafiza.data.prepare --only-tables`).
+- Veri 444 kişiye çıktı (237 AD, 221 CN etiketi) ve 52 kişilik dış test eklendi. Karşılaştırma modeli yeni veride: balanced accuracy 0,703, AUC 0,778.
 - 2.5D yedek planı bırakıldı.
 
 ## 2026-12-25
