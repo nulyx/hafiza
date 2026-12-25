@@ -1,5 +1,8 @@
+import io
 import subprocess
 import sys
+import tarfile
+import time
 
 import numpy as np
 import pandas as pd
@@ -48,3 +51,8 @@ def test_code_only_bundle_has_no_data(tmp_path):
     assert join().returncode == 0
     assert (tmp_path / "target/src/hafiza/training/run.py").exists()
     assert not (tmp_path / "target/data").exists()
+
+
+def test_files_carry_the_current_time():
+    with tarfile.open(fileobj=io.BytesIO(build_bundle(None)), mode="r:gz") as archive:
+        assert all(abs(member.mtime - time.time()) < 60 for member in archive.getmembers())

@@ -3,6 +3,7 @@
 import hashlib
 import io
 import tarfile
+import time
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +20,8 @@ SENT_COLUMNS = ["person_id", "label", "fold"]
 def _add_bytes(archive: tarfile.TarFile, name: str, content: bytes) -> None:
     info = tarfile.TarInfo(name)
     info.size = len(content)
+    # Without a real time Python may keep using the compiled copy of an older version.
+    info.mtime = int(time.time())
     archive.addfile(info, io.BytesIO(content))
 
 

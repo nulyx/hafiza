@@ -17,10 +17,10 @@ from hafiza.training.augment import augment
 
 @dataclass(frozen=True)
 class Config:
-    epochs: int = 200
+    epochs: int = 300
     warmup_epochs: int = 10
     # Stop when the validation loss has not improved for this many epochs.
-    patience: int = 60
+    patience: int = 80
     batch_size: int = 16
     learning_rate: float = 1e-3
     weight_decay: float = 0.05
