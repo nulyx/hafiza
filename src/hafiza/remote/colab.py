@@ -2,7 +2,7 @@
 
 Usage:
     colab new -s hafiza --gpu T4
-    python -m hafiza.remote.colab send
+    python -m hafiza.remote.colab send              (later: send --code-only)
     python -m hafiza.remote.colab start --seeds 3
     python -m hafiza.remote.colab status
     python -m hafiza.remote.colab fetch
@@ -55,7 +55,7 @@ def upload(path: Path, remote: str) -> None:
             time.sleep(2**attempt)
 
 
-def send(data_dir: Path) -> None:
+def send(data_dir: Path | None) -> None:
     """Send code and data in small parts, then check and unpack them on the machine."""
     with tempfile.TemporaryDirectory() as folder:
         parts = split_parts(build_bundle(data_dir), Path(folder))
@@ -117,11 +117,12 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=["send", "start", "status", "fetch"])
     parser.add_argument("--data-dir", type=Path, default=Path("data/processed"))
     parser.add_argument("--output", type=Path, default=Path("data/runs/cnn"))
+    parser.add_argument("--code-only", action="store_true")
     options, extra = parser.parse_known_args()
     if extra and options.action != "start":
         parser.error(f"unknown arguments: {' '.join(extra)}")
     if options.action == "send":
-        send(options.data_dir)
+        send(None if options.code_only else options.data_dir)
     elif options.action == "start":
         start(extra)
     elif options.action == "status":

@@ -22,15 +22,20 @@ def _add_bytes(archive: tarfile.TarFile, name: str, content: bytes) -> None:
     archive.addfile(info, io.BytesIO(content))
 
 
-def build_bundle(data_dir: Path) -> bytes:
-    """Return a tar.gz with the package source, the scan table and the crops."""
+def _add_data(archive: tarfile.TarFile, data_dir: Path) -> None:
     crops = io.BytesIO()
     np.save(crops, np.load(data_dir / "crops.npy", mmap_mode="r").astype(np.float16))
     table = pd.read_csv(data_dir / "scans.csv")[SENT_COLUMNS].to_csv(index=False)
+    _add_bytes(archive, "data/scans.csv", table.encode())
+    _add_bytes(archive, "data/crops.npy", crops.getvalue())
+
+
+def build_bundle(data_dir: Path | None) -> bytes:
+    """Return a tar.gz with the package source and, if a folder is given, its data."""
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz", compresslevel=6) as archive:
-        _add_bytes(archive, "data/scans.csv", table.encode())
-        _add_bytes(archive, "data/crops.npy", crops.getvalue())
+        if data_dir is not None:
+            _add_data(archive, data_dir)
         source = Path(hafiza.__file__).parent
         for path in sorted(source.rglob("*.py")):
             _add_bytes(

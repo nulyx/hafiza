@@ -33,12 +33,16 @@ class HippocampusNet(nn.Module):
     def __init__(
         self,
         channels: tuple[int, ...] = (16, 32, 64, 96),
-        depths: tuple[int, ...] = (1, 1, 2, 1),
+        depths: tuple[int, ...] = (0, 1, 2, 1),
         drop_path: float = 0.1,
         dropout: float = 0.3,
     ):
         super().__init__()
-        layers: list[nn.Module] = [nn.Conv3d(1, channels[0], kernel_size=3, padding=1)]
+        # The full-size stage has no block, because it would triple the training time.
+        layers: list[nn.Module] = [
+            nn.Conv3d(1, channels[0], kernel_size=3, padding=1),
+            nn.GELU(),
+        ]
         for stage, (width, depth) in enumerate(zip(channels, depths, strict=True)):
             if stage > 0:
                 previous = channels[stage - 1]
