@@ -1,28 +1,75 @@
-# HAFIZA
+<div align="center">
 
-**H**ipokampal **A**trofi **F**arkındalığı için **İ**leri **Z**ekâ **A**nalizi
+<img src="docs/banner.svg" alt="HAFIZA" width="100%">
 
-HAFIZA, beyin MRI taramalarına bakarak Alzheimer hastalığını tespit etmeyi amaçlayan bir derin öğrenme projesidir. Hedef, hafif ama yüksek doğruluk veren modern bir 3D CNN geliştirmektir.
+**H**ipokampal **A**trofi **F**arkındalığı için **İ**leri **Z**ekâ **A**nalizi<br>
+Beyin MRI taramalarına bakarak Alzheimer'ı tespit etmeyi amaçlayan derin öğrenme projesi.
 
-> **Durum:** Proje başlangıç aşamasında, henüz eğitilmiş bir model yok.
+![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-e8b26a?style=flat-square&labelColor=1e1e24&logo=python&logoColor=e8b26a)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.6%2B-e06c75?style=flat-square&labelColor=1e1e24&logo=pytorch&logoColor=e06c75)
+![Model: 3D CNN](https://img.shields.io/badge/model-3D%20CNN-cba6f7?style=flat-square&labelColor=1e1e24)
+![Veri: 3D MRI](https://img.shields.io/badge/veri-3D%20MRI-89b4fa?style=flat-square&labelColor=1e1e24)
+![Durum: geliştiriliyor](https://img.shields.io/badge/durum-geli%C5%9Ftiriliyor-8fb573?style=flat-square&labelColor=1e1e24)
 
-> **Uyarı:** Bu proje araştırma ve eğitim amaçlıdır. Tıbbi teşhis için kullanılamaz.
+[Yaklaşım](#yaklaşım) · [Sonuçlar](#sonuçlar) · [Veri](#veri) · [Kurulum](#kurulum) · [Kullanım](#kullanım) · [Yol haritası](#yol-haritası)
+
+</div>
+
+> [!WARNING]
+> Bu proje araştırma ve eğitim amaçlıdır. Tıbbi teşhis için kullanılamaz.
 
 ## Yaklaşım
 
-Hipokampus, hafızayla ilgili bir beyin bölgesidir ve Alzheimer'da erken küçülen yapılardan biridir. Model bu yüzden öncelikle iki hipokampusu ve çevresini içeren 3D bir kesime bakar. Aynı model tüm beyinle de eğitilip karşılaştırılacaktır.
+Hipokampus, hafızayla ilgili küçük bir beyin bölgesidir ve Alzheimer'da erken küçülen yapılardan biridir. HAFIZA bu yüzden beynin tamamı yerine önce bu bölgeye bakar.
 
-Sınıflandırma iki aşamada ilerler:
+```mermaid
+flowchart LR
+    A["🧠 <b>MRI</b><br>571 tarama"] --> B["👥 <b>Eşleştirme</b><br>239 kişi"]
+    B --> C["✂️ <b>Kesim</b><br>hipokampus kutusu"]
+    C --> D["🔀 <b>Bölme</b><br>kişiye göre 5 kat"]
+    D --> E["📏 <b>Karşılaştırma</b><br>basit model"]
+    D --> F["🤖 <b>3D CNN</b><br>sırada"]
+    classDef veri fill:#1e1e24,stroke:#89b4fa,stroke-width:2px,color:#e6e6ea
+    classDef islem fill:#1e1e24,stroke:#cba6f7,stroke-width:2px,color:#e6e6ea
+    classDef hazir fill:#1e1e24,stroke:#8fb573,stroke-width:2px,color:#e6e6ea
+    classDef sirada fill:#1e1e24,stroke:#e8b26a,stroke-width:2px,stroke-dasharray:5 4,color:#e6e6ea
+    class A,B veri
+    class C,D islem
+    class E hazir
+    class F sirada
+```
 
-1. **CN vs AD:** sağlıklı ve Alzheimer ayrımı
-2. **CN / MCI / AD:** hafif bilişsel bozukluğun (MCI) da eklendiği asıl hedef
+| Özellik | Ne işe yarar |
+| --- | --- |
+| 🎯 **Hipokampus odaklı** | İki hipokampusu içeren 96×72×60 mm'lik kutu, tüm beynin yaklaşık 14'te biri |
+| 🧊 **Gerçek 3D** | Tek tek kesitlere değil, hacmin kendisine bakar |
+| 🪶 **Hafif model** | Az veriyle çalışacak, küçük ve modern bir CNN hedeflenir |
+| 👥 **Kişiye göre bölme** | Aynı kişi hiçbir zaman hem eğitimde hem testte yer almaz |
+| 🔍 **Tekrar eden kişiler** | İki veri setinde farklı kimlikle geçen 109 kişi görüntüden bulunup birleştirildi |
+
+## Sonuçlar
+
+Görev, sağlıklı (CN) ve Alzheimer (AD) taramalarını ayırmak. Değerler 5 katlı çapraz doğrulamanın ortalamasıdır.
+
+| Model | Dengeli doğruluk | AUC | Durum |
+| --- | :---: | :---: | :---: |
+| Yaş, cinsiyet, kafa içi hacmi | %52,1 | 0,562 | ✅ |
+| **Bunlar + kutudaki sıvı oranı** | **%69,4** | **0,761** | ✅ |
+| 3D CNN | – | – | ⏳ |
+
+> [!NOTE]
+> Rastgele tahmin %50 dengeli doğruluk ve 0,5 AUC verir. 3D CNN'in geçmesi gereken çıta kalın yazılan satırdır.
 
 ## Veri
 
-Kullanılması planlanan setler:
+[Radiata brain-structure](https://huggingface.co/datasets/radiata-ai/brain-structure) setinin OASIS-1 ve OASIS-2 kısmı, 60 yaş ve üstü kullanılır.
 
-- **1. aşama:** [Radiata brain-structure](https://huggingface.co/datasets/radiata-ai/brain-structure) setindeki OASIS-1 ve OASIS-2 taramaları
-- **2. aşama:** MCI etiketi içerdiği için [ADNI](https://adni.loni.usc.edu/) (başvuru gerekiyor)
+| | Kişi |
+| --- | :---: |
+| 🟣 Sadece Alzheimer (AD) | 116 |
+| 🔵 Sadece sağlıklı (CN) | 109 |
+| 🟡 İki etiketi de olan | 14 |
+| **Toplam** | **239** |
 
 Veriler bu depoda bulunmaz, `data/` klasörünün içeriği git'e eklenmez. Her veri seti kendi kullanım şartlarına tabidir.
 
@@ -30,36 +77,82 @@ Veriler bu depoda bulunmaz, `data/` klasörünün içeriği git'e eklenmez. Her 
 
 Python 3.12 veya üstü gerekir.
 
-```bash
+**1. Projeyi indir**
+
+```sh
 git clone https://github.com/nulyx/hafiza.git
 cd hafiza
 python -m venv .venv
-.venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+```
+
+**2. PyTorch'u kur**
+
+| Bilgisayar | Komut |
+| --- | --- |
+| Ekran kartı yok | `.venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu` |
+| NVIDIA ekran kartı | `.venv/bin/pip install torch` |
+
+**3. Kalanları kur**
+
+```sh
 .venv/bin/pip install -e ".[dev]"
 ```
 
-NVIDIA ekran kartı kullanılacaksa `torch` satırı atlanır, son komut GPU destekli sürümü kurar.
+## Kullanım
 
-## Geliştirme
+Komutlar proje klasöründe, bu sırayla çalıştırılır:
 
-```bash
-.venv/bin/ruff check .
-.venv/bin/ruff format .
-.venv/bin/pytest
-```
+| Komut | Ne yapar |
+| --- | --- |
+| `.venv/bin/python -m hafiza.data.radiata` | 📥 Taramaları indirir (yaklaşık 1,2 GB) |
+| `.venv/bin/python -m hafiza.data.prepare` | 🧹 Kişileri eşleştirir, kesimleri ve katları hazırlar |
+| `.venv/bin/python -m hafiza.baseline.run` | 📏 Karşılaştırma modelini dener |
+
+<details>
+<summary><b>Geliştirme</b></summary>
+
+<br>
+
+| Komut | Ne yapar |
+| --- | --- |
+| `.venv/bin/ruff check .` | Kod hatalarını arar |
+| `.venv/bin/ruff format .` | Kodu biçimlendirir |
+| `.venv/bin/pytest` | Testleri çalıştırır |
 
 Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions üzerinde de çalışır.
 
-## Klasörler
+</details>
 
-- `src/hafiza/`: proje kodları
-- `tests/`: testler
-- `docs/`: dokümanlar
-- `data/`: veriler (sadece yerelde)
+<details>
+<summary><b>Klasörler</b></summary>
+
+<br>
+
+| Klasör | İçerik |
+| --- | --- |
+| `src/hafiza/data/` | İndirme, eşleştirme, kesim ve bölme |
+| `src/hafiza/baseline/` | Karşılaştırma modeli |
+| `src/hafiza/evaluation/` | Bütün modellerin ortak metrikleri |
+| `tests/` | Testler |
+| `docs/` | Dokümanlar ve görseller |
+| `data/` | Veriler, sadece yerelde |
+
+</details>
+
+## Yol haritası
+
+- [x] Veriyi indirme ve temizleme
+- [x] Hipokampus kesimi ve kişiye göre bölme
+- [x] Karşılaştırma modeli
+- [ ] Hafif 3D CNN ile CN / AD ayrımı
+- [ ] Tüm beyinle karşılaştırma
+- [ ] Hafif bilişsel bozukluğu (MCI) da ekleyen üç sınıflı model
 
 ## Belgeler
 
-- [PLAN.md](PLAN.md): planlanan özellikler
-- [DEVLOG.md](DEVLOG.md): eklenen özellikler
-- [METHODS.md](METHODS.md): veri ve değerlendirme yöntemleri
-- [AGENTS.md](AGENTS.md): proje kuralları
+| Dosya | İçerik |
+| --- | --- |
+| 🗺️ [PLAN.md](PLAN.md) | Planlanan özellikler |
+| 📓 [DEVLOG.md](DEVLOG.md) | Eklenen özellikler |
+| 🔬 [METHODS.md](METHODS.md) | Veri ve değerlendirme yöntemleri |
+| 🤖 [AGENTS.md](AGENTS.md) | Proje kuralları |
