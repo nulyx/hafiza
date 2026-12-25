@@ -12,6 +12,8 @@ Veri ve değerlendirme sırasında dikkat edilmesi gerekenler.
 - Bir hastanın bütün kesitleri ve farklı tarihli taramaları aynı bölümde kalır.
 - OASIS-1 ve OASIS-2'de 109 ortak kişi vardır. Bölme `participant_id` ile değil, `data/processed/scans.csv` içindeki `person_id` ile yapılır.
 - Radiata'nın hazır bölmesi kullanılmaz, çünkü 33 kişi birden fazla bölümde yer alır.
+- 5 katlı çapraz doğrulama yapılır. Katlar kişiye göre ayrılır, tanı ve cinsiyete göre dengelenir (`fold` sütunu).
+- Her turda bir kat test, bir sonraki kat doğrulama, kalan üç kat eğitim içindir. Model seçimi sadece doğrulama katına bakılarak yapılır.
 
 ## Metrikler
 
