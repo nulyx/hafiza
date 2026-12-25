@@ -1,73 +1,133 @@
-"""Align a brain with the average Radiata brain."""
+"""Align a brain with the average Radiata brain. Runs on a graphics card if there is one."""
 
 import nibabel as nib
 import numpy as np
-import SimpleITK as sitk
+import torch
+from torch.nn import functional
 
 SMOOTHING_MM = 0.5
-MAX_STEP_MM = 3.0
-SEED = 1
+# About the distance from the centre to the edge of the brain. Shifts are measured in this
+# unit, so that a step of any parameter moves the edge of the brain by a similar distance.
+BRAIN_RADIUS_MM = 70.0
+# Resolution divisor, number of steps, step size and whether the brain may only be moved,
+# turned and resized. Small steps make sure that a brain is never turned upside down.
+STAGES = ((4, 120, 0.02, True), (2, 60, 0.005, False), (1, 25, 0.002, False))
 
 
-def to_sitk(volume: np.ndarray, affine: np.ndarray) -> sitk.Image:
-    """Convert a volume and its nibabel affine to an ITK image."""
-    image = sitk.GetImageFromArray(volume.astype(np.float32).transpose(2, 1, 0))
-    # ITK points the first two axes the other way around.
-    affine = np.diag([-1.0, -1.0, 1.0, 1.0]) @ affine
-    spacing = np.linalg.norm(affine[:3, :3], axis=0)
-    image.SetSpacing(spacing.tolist())
-    image.SetOrigin(affine[:3, 3].tolist())
-    image.SetDirection((affine[:3, :3] / spacing).ravel().tolist())
-    return image
+def _shrink(
+    volume: torch.Tensor, affine: torch.Tensor, factor: int
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Average blocks of voxels and return the matching affine."""
+    step = torch.diag(torch.tensor([factor, factor, factor, 1.0])).to(affine)
+    step[:3, 3] = (factor - 1) / 2
+    return functional.avg_pool3d(volume, factor), affine @ step
 
 
-def _optimize(
-    fixed: sitk.Image, moving: sitk.Image, transform: sitk.Transform, shrink: list[int]
-) -> None:
-    """Improve the transform step by step, from a coarse to a fine view of the brain."""
-    method = sitk.ImageRegistrationMethod()
-    method.SetMetricAsCorrelation()
-    method.SetMetricSamplingStrategy(method.REGULAR)
-    # Without a fixed seed the same scan would come out slightly different every time.
-    method.SetMetricSamplingPercentage(0.25, seed=SEED)
-    method.SetInterpolator(sitk.sitkLinear)
-    # Steps are limited in millimetres. Otherwise the first step can turn a brain upside down.
-    method.SetOptimizerAsRegularStepGradientDescent(
-        learningRate=1.0,
-        minStep=1e-4,
-        numberOfIterations=150,
-        relaxationFactor=0.6,
-        estimateLearningRate=method.Once,
-        maximumStepSizeInPhysicalUnits=MAX_STEP_MM,
-    )
-    method.SetOptimizerScalesFromPhysicalShift()
-    method.SetShrinkFactorsPerLevel(shrink)
-    method.SetSmoothingSigmasPerLevel([factor * 0.75 for factor in shrink])
-    method.SetInitialTransform(transform, inPlace=True)
-    method.Execute(fixed, moving)
+def _to_unit_box(shape: torch.Size, like: torch.Tensor) -> torch.Tensor:
+    """Return the matrix from voxel numbers to the -1 to 1 range that PyTorch samples with."""
+    matrix = torch.zeros(4, 4).to(like)
+    for axis, size in enumerate(shape[-3:]):
+        # PyTorch lists the axes the other way around.
+        matrix[2 - axis, axis] = 2 / (size - 1)
+        matrix[2 - axis, 3] = -1
+    matrix[3, 3] = 1
+    return matrix
 
 
-def align(brain: np.ndarray, affine: np.ndarray, template: nib.Nifti1Image) -> np.ndarray:
+def _sample(
+    moving: torch.Tensor,
+    moving_affine: torch.Tensor,
+    shape: torch.Size,
+    fixed_affine: torch.Tensor,
+    transform: torch.Tensor,
+) -> torch.Tensor:
+    """Read the moving volume at the voxels of the fixed one."""
+    to_moving = _to_unit_box(moving.shape, transform) @ torch.linalg.inv(moving_affine)
+    to_fixed = fixed_affine @ torch.linalg.inv(_to_unit_box(shape, transform))
+    matrix = (to_moving @ transform @ to_fixed)[None, :3]
+    grid = functional.affine_grid(matrix, list(shape), align_corners=True)
+    return functional.grid_sample(moving, grid, align_corners=True)
+
+
+def _similar(linear: torch.Tensor) -> torch.Tensor:
+    """Keep only the turning and the overall size of a linear change."""
+    size = linear.trace() / 3 * torch.eye(3).to(linear)
+    return (linear - linear.T) / 2 + size
+
+
+def _center(volume: torch.Tensor, affine: torch.Tensor) -> torch.Tensor:
+    """Return the centre of mass in millimetres."""
+    volume = volume[0, 0]
+    total = volume.sum()
+    voxel = [
+        (volume.sum(dim=[d for d in range(3) if d != axis]) * torch.arange(size).to(volume)).sum()
+        / total
+        for axis, size in enumerate(volume.shape)
+    ]
+    return affine[:3, :3] @ torch.stack(voxel) + affine[:3, 3]
+
+
+def _correlation(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
+    a, b = a - a.mean(), b - b.mean()
+    return (a * b).sum() / (a.square().sum() * b.square().sum()).sqrt().clamp_min(1e-6)
+
+
+def _smooth(volume: torch.Tensor, affine: torch.Tensor) -> torch.Tensor:
+    """Blur slightly, so that the larger target voxels do not pick up scanner noise."""
+    for axis, spacing in enumerate(affine[:3, :3].norm(dim=0).tolist()):
+        offsets = torch.arange(-2, 3).to(volume) * spacing
+        kernel = torch.exp(-0.5 * (offsets / SMOOTHING_MM) ** 2)
+        shape = [1, 1, 1, 1, 1]
+        shape[axis + 2] = 5
+        padding = [2 if other == axis else 0 for other in range(3)]
+        kernel = (kernel / kernel.sum()).reshape(shape)
+        volume = functional.conv3d(volume, kernel, padding=padding)
+    return volume
+
+
+def align(
+    brain: np.ndarray, affine: np.ndarray, template: nib.Nifti1Image, device: str = "cpu"
+) -> np.ndarray:
     """Move, turn, scale and shear the brain so that it lies on the template."""
-    fixed = to_sitk(np.asarray(template.dataobj), template.affine)
-    moving = to_sitk(brain, affine)
-    start = sitk.CenteredTransformInitializer(
-        fixed,
-        moving,
-        sitk.Similarity3DTransform(),
-        sitk.CenteredTransformInitializerFilter.MOMENTS,
-    )
-    similar = sitk.Similarity3DTransform(start)
-    _optimize(fixed, moving, similar, [4, 2])
-    full = sitk.AffineTransform(3)
-    full.SetMatrix(similar.GetMatrix())
-    full.SetTranslation(similar.GetTranslation())
-    full.SetCenter(similar.GetCenter())
-    _optimize(fixed, moving, full, [2, 1])
-    # The target voxels are larger, so a light blur keeps scanner noise from standing out.
-    moving = sitk.SmoothingRecursiveGaussian(moving, SMOOTHING_MM)
-    moved = sitk.Resample(moving, fixed, full, sitk.sitkLinear, 0.0)
-    return sitk.GetArrayFromImage(moved).transpose(2, 1, 0)
+
+    def load(array: np.ndarray) -> torch.Tensor:
+        return torch.tensor(np.asarray(array, dtype=np.float32), device=device)
+
+    fixed, fixed_affine = load(template.dataobj)[None, None], load(template.affine)
+    moving, moving_affine = load(brain)[None, None], load(affine)
+    fixed_center, moving_center = _center(fixed, fixed_affine), _center(moving, moving_affine)
+
+    def build(shift: torch.Tensor, linear: torch.Tensor) -> torch.Tensor:
+        """Return the matrix from template to scan millimetres."""
+        matrix = torch.linalg.matrix_exp(linear)
+        offset = moving_center + shift * BRAIN_RADIUS_MM - matrix @ fixed_center
+        last = torch.tensor([[0.0, 0.0, 0.0, 1.0]], device=device)
+        return torch.cat([torch.cat([matrix, offset[:, None]], dim=1), last])
+
+    shift, linear = torch.zeros(3, device=device), torch.zeros(3, 3, device=device)
+    for factor, steps, step_size, only_similar in STAGES:
+        small, small_affine = _shrink(fixed, fixed_affine, factor)
+        small_moving, small_moving_affine = _shrink(moving, moving_affine, factor)
+        shift.requires_grad_()
+        linear.requires_grad_()
+        optimizer = torch.optim.Adam([shift, linear], lr=step_size)
+        schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, steps, step_size / 20)
+        for _ in range(steps):
+            change = _similar(linear) if only_similar else linear
+            moved = _sample(
+                small_moving, small_moving_affine, small.shape, small_affine, build(shift, change)
+            )
+            loss = -_correlation(moved, small)
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            schedule.step()
+        shift = shift.detach()
+        linear = _similar(linear.detach()) if only_similar else linear.detach()
+
+    moving = _smooth(moving, moving_affine)
+    moved = _sample(moving, moving_affine, fixed.shape, fixed_affine, build(shift, linear))
+    return moved[0, 0].cpu().numpy()
 
 
 def similarity(volume: np.ndarray, template: np.ndarray) -> float:

@@ -1,5 +1,6 @@
-"""Download single files out of large zip archives on the web, without the whole archive."""
+"""Download files from the web, also single files out of large zip archives."""
 
+import gzip
 import http.client
 import io
 import time
@@ -47,6 +48,27 @@ def read_url(url: str) -> bytes:
             return response.read()
 
     return with_retries(read)
+
+
+def save(content: bytes, target: Path) -> None:
+    """Write a file in one step, so that a file with the final name is always complete."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_name(target.name + ".part")
+    partial.write_bytes(content)
+    partial.replace(target)
+
+
+def download_gzip(url: str, target: Path) -> None:
+    """Download a compressed file and check that it is not damaged."""
+
+    def download() -> bytes:
+        with open_url(url) as response:
+            content = response.read()
+        # This compares the checksum at the end of the file.
+        gzip.decompress(content)
+        return content
+
+    save(with_retries(download), target)
 
 
 class _RemoteFile(io.RawIOBase):
@@ -133,9 +155,4 @@ def download_member(
             on_bytes(-reported)
             raise
 
-    unpacked = with_retries(download)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    # Renaming at the end means that a file with the final name is always complete.
-    partial = target.with_name(target.name + ".part")
-    partial.write_bytes(unpacked)
-    partial.replace(target)
+    save(with_retries(download), target)

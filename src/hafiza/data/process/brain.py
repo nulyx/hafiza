@@ -20,7 +20,7 @@ class BrainExtractor:
 
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            self._network = BrainExtraction(no_gpu=True)
+            self._network = BrainExtraction(no_gpu=not torch.cuda.is_available())
 
     def __call__(self, image: nib.Nifti1Image) -> tuple[np.ndarray, float]:
         """Return the brain mask in the voxel order of the image, and its volume in cm3."""

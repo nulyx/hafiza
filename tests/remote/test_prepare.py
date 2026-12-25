@@ -1,0 +1,26 @@
+import tomllib
+from pathlib import Path
+
+import pytest
+
+from hafiza.data import download
+from hafiza.remote.prepare import PACKAGES, make_job
+
+
+def test_packages_match_the_project():
+    project = tomllib.loads((Path(__file__).parents[2] / "pyproject.toml").read_text())
+    assert set(PACKAGES) <= set(project["project"]["dependencies"])
+
+
+def test_job_uses_options_that_the_program_knows(monkeypatch, tmp_path):
+    seen = {}
+    for source in (download.brainlat, download.radiata, download.zenodo):
+        monkeypatch.setattr(source, "download", lambda: [])
+    monkeypatch.setattr(download.prepare, "prepare", lambda **options: seen.update(options))
+    monkeypatch.setattr(download.prepare, "summarize", lambda: "")
+    monkeypatch.setattr("sys.argv", ["download", *make_job().arguments])
+    download.main()
+    assert seen == {"all_cores": True}
+    monkeypatch.setattr("sys.argv", ["download", "--unknown"])
+    with pytest.raises(SystemExit):
+        download.main()

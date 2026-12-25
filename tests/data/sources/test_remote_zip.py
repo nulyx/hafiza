@@ -1,3 +1,4 @@
+import gzip
 import io
 import random
 import zipfile
@@ -69,3 +70,10 @@ def test_finished_files_are_skipped(web, tmp_path):
     download_items(items, "test")
     assert (tmp_path / "a/noise.bin").read_bytes() == b"already here"
     assert (tmp_path / "a/text.txt").read_bytes() == FILES["a/text.txt"]
+
+
+def test_damaged_compressed_file_is_downloaded_again(web, tmp_path):
+    web["content"] = gzip.compress(NOISE)
+    web["cut_next"] = 1
+    remote_zip.download_gzip("url", tmp_path / "scan.nii.gz")
+    assert gzip.decompress((tmp_path / "scan.nii.gz").read_bytes()) == NOISE

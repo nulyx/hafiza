@@ -12,7 +12,6 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "deepbet>=1.0.2",
-    "huggingface-hub>=1.0",
     "matplotlib>=3.10",
     "nibabel>=5.3",
     "numpy>=2.0",

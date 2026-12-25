@@ -37,8 +37,6 @@ def test_run_saves_results_for_every_test_scan(tmp_path):
     assert sorted(predictions["row"]) == scans.index[scans["fold"] < 2].tolist()
     assert len(pd.read_csv(tmp_path / "out/external_predictions.csv")) == 8
     assert len(list((tmp_path / "out").glob("*.pt"))) == 4
-    progress = json.loads((tmp_path / "out/progress.json").read_text())
-    assert progress["done"] == progress["total"] == 8
 
 
 def test_mismatched_crops_are_rejected(tmp_path):
@@ -48,12 +46,13 @@ def test_mismatched_crops_are_rejected(tmp_path):
         run(tmp_path, tmp_path / "out", Config(epochs=1), folds=[0], seeds=1)
 
 
-def test_early_stop_jumps_to_the_next_model(tmp_path):
-    progress = Progress(tmp_path / "progress.json", models=2, epochs=10)
+def test_early_stop_jumps_to_the_next_model():
+    progress = Progress(models=2, epochs=10)
     progress.start_model()
     progress.finish_epoch({"epoch": 0, "validation_loss": 0.5})
     progress.finish_epoch({"epoch": 1, "validation_loss": 0.7})
-    content = json.loads((tmp_path / "progress.json").read_text())
-    assert (content["done"], content["epoch"], content["best"]) == (2, 2, 0.5)
+    assert progress.bar.n == 2
+    assert progress.bar.postfix == "best=0.500, epoch=2/10, loss=0.700"
     progress.finish_model()
-    assert json.loads((tmp_path / "progress.json").read_text())["done"] == 10
+    assert progress.bar.n == 10
+    progress.bar.close()

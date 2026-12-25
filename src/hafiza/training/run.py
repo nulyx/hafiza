@@ -35,7 +35,7 @@ def run(data_dir: Path, output: Path, config: Config, folds: list[int], seeds: i
     output.mkdir(parents=True, exist_ok=True)
     print(f"device {device}, {count_parameters(HippocampusNet()):,} parameters", flush=True)
 
-    progress = Progress(output / "progress.json", len(folds) * seeds, config.epochs)
+    progress = Progress(len(folds) * seeds, config.epochs)
     predictions, external_probabilities, metrics, history = [], [], [], []
     for fold in folds:
         test = split_scans(scans, fold)[2]
@@ -69,7 +69,6 @@ def run(data_dir: Path, output: Path, config: Config, folds: list[int], seeds: i
             "torch": torch.__version__,
         } | summarize(pd.concat(predictions), external, metrics)
         (output / "results.json").write_text(json.dumps(summary, indent=2))
-    print("done", flush=True)
     return summary
 
 

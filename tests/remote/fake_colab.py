@@ -12,9 +12,10 @@ with (root / "calls.txt").open("a") as calls:
     calls.write(command + "\n")
 is_open = (root / "open").exists()
 if command == "sessions":
-    print("[hafiza] machine | Hardware: T4" if is_open else "[colab] No active sessions found")
+    name = (root / "open").read_text() if is_open else ""
+    print(f"[{name}] machine | Hardware: T4" if is_open else "[colab] No active sessions found")
 elif command == "new":
-    (root / "open").touch()
+    (root / "open").write_text(arguments[arguments.index("-s") + 1])
 elif not is_open:
     sys.exit("session not found")
 elif command == "stop":

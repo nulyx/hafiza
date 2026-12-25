@@ -9,11 +9,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pandas as pd
-from tqdm import tqdm
 
 from hafiza.data.sources.radiata import MIN_AGE
 from hafiza.data.sources.remote_zip import list_members, read_url
 from hafiza.data.sources.transfer import Item, download_items
+from hafiza.progress import tqdm
 
 # Pinned so that every run uses exactly the same files.
 REVISION = "2a317d7e545b5afd55fb80f33b295775d998b85b"

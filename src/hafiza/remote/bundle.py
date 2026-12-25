@@ -1,17 +1,19 @@
-"""Pack the code and the training data, and split the pack into small parts."""
+"""Pack files into an archive and split it into parts that are small enough for Colab."""
 
 import hashlib
 import io
+import json
+import shutil
+import sys
 import tarfile
 import time
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 import hafiza
 
-# Large uploads to Colab fail, so files are sent in parts of this size.
+# Large transfers to and from Colab fail, so files are sent in parts of this size.
 PART_BYTES = 5_000_000
 # Age, sex and scanner details are not needed for training and stay on this computer.
 SENT_COLUMNS = ["person_id", "label", "cohort", "fold"]
@@ -25,61 +27,102 @@ def _add_bytes(archive: tarfile.TarFile, name: str, content: bytes) -> None:
     archive.addfile(info, io.BytesIO(content))
 
 
-def _add_data(archive: tarfile.TarFile, data_dir: Path) -> None:
-    for prefix in ("", "external_"):
-        if not (data_dir / f"{prefix}scans.csv").is_file():
-            continue
-        crops = io.BytesIO()
-        source = np.load(data_dir / f"{prefix}crops.npy", mmap_mode="r")
-        np.save(crops, source.astype(np.float16))
-        table = pd.read_csv(data_dir / f"{prefix}scans.csv")
-        table = table[[column for column in SENT_COLUMNS if column in table]]
-        _add_bytes(archive, f"data/{prefix}scans.csv", table.to_csv(index=False).encode())
-        _add_bytes(archive, f"data/{prefix}crops.npy", crops.getvalue())
-
-
-def build_bundle(data_dir: Path) -> bytes:
-    """Return a tar.gz with the package source and the training data."""
-    buffer = io.BytesIO()
-    with tarfile.open(fileobj=buffer, mode="w:gz", compresslevel=6) as archive:
-        _add_data(archive, data_dir)
+def pack_source(target: Path, data_dir: Path | None = None) -> None:
+    """Write a tar.gz with the package source and, if a folder is given, its training data."""
+    with tarfile.open(target, mode="w:gz", compresslevel=6) as archive:
         source = Path(hafiza.__file__).parent
         for path in sorted(source.rglob("*.py")):
             _add_bytes(
                 archive, f"src/hafiza/{path.relative_to(source).as_posix()}", path.read_bytes()
             )
-    return buffer.getvalue()
+        for prefix in ("", "external_") if data_dir else ():
+            if (data_dir / f"{prefix}scans.csv").is_file():
+                table = pd.read_csv(data_dir / f"{prefix}scans.csv")
+                table = table[[column for column in SENT_COLUMNS if column in table]]
+                _add_bytes(archive, f"data/{prefix}scans.csv", table.to_csv(index=False).encode())
+                archive.add(data_dir / f"{prefix}crops.npy", f"data/{prefix}crops.npy")
 
 
-def split_parts(content: bytes, folder: Path, size: int = PART_BYTES) -> list[Path]:
-    """Write the content as numbered part files and return them in order."""
+def pack_folder(folder: Path, target: Path) -> None:
+    """Write a tar.gz with the files of a folder."""
+    with tarfile.open(target, mode="w:gz", compresslevel=6) as archive:
+        for path in sorted(folder.iterdir()):
+            if path.is_file():
+                archive.add(path, path.name)
+
+
+def split_parts(source: Path, folder: Path, size: int = PART_BYTES) -> list[Path]:
+    """Copy the file into numbered part files and return them in order."""
     folder.mkdir(parents=True, exist_ok=True)
     parts = []
-    for number, start in enumerate(range(0, len(content), size)):
-        part = folder / f"part{number:04d}"
-        part.write_bytes(content[start : start + size])
-        parts.append(part)
+    with source.open("rb") as content:
+        while chunk := content.read(size):
+            parts.append(folder / f"part{len(parts):04d}")
+            parts[-1].write_bytes(chunk)
     return parts
 
 
+def join_parts(folder: Path, checksums: list[str], target: Path) -> None:
+    """Check the parts, unpack them into the target folder and delete them."""
+    parts = [folder / f"part{number:04d}" for number in range(len(checksums))]
+    bad = [
+        number
+        for number, part in enumerate(parts)
+        if not part.exists() or checksum(part) != checksums[number]
+    ]
+    if bad:
+        raise ValueError(f"damaged or missing parts: {bad}")
+    joined = folder / "joined"
+    with joined.open("wb") as output:
+        for part in parts:
+            with part.open("rb") as content:
+                shutil.copyfileobj(content, output)
+            part.unlink()
+    target.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(joined, mode="r:gz") as archive:
+        archive.extractall(target, filter="data")
+    joined.unlink()
+
+
 def join_script(folder: str, target: str, checksums: list[str]) -> str:
-    """Return Python code that checks the parts, unpacks them into target and deletes them."""
+    """Return Python code that joins the parts on a machine without this package.
+
+    The code can run again after it has finished, and then does nothing.
+    """
     return f"""
-import hashlib, io, pathlib, tarfile
+import hashlib, pathlib, tarfile
 folder, checksums = pathlib.Path({folder!r}), {checksums!r}
-parts = [folder / f"part{{number:04d}}" for number in range(len(checksums))]
-contents = [part.read_bytes() if part.exists() else b"" for part in parts]
-bad = [n for n, c in enumerate(contents) if hashlib.sha256(c).hexdigest() != checksums[n]]
-if bad:
-    raise SystemExit(f"damaged or missing parts: {{bad}}")
-with tarfile.open(fileobj=io.BytesIO(b"".join(contents)), mode="r:gz") as archive:
-    archive.extractall({target!r}, filter="data")
-for part in parts:
-    part.unlink()
-print("unpacked", len(parts), "parts")
+finished, joined = folder / "finished", folder / "joined"
+if not finished.exists():
+    parts = [folder / f"part{{number:04d}}" for number in range(len(checksums))]
+    contents = [part.read_bytes() if part.exists() else b"" for part in parts]
+    bad = [n for n, c in enumerate(contents) if hashlib.sha256(c).hexdigest() != checksums[n]]
+    if bad:
+        raise SystemExit(f"damaged or missing parts: {{bad}}")
+    joined.write_bytes(b"".join(contents))
+    with tarfile.open(joined, mode="r:gz") as archive:
+        archive.extractall({target!r}, filter="data")
+    finished.touch()
+    for part in [*parts, joined]:
+        part.unlink()
+answer = True
 """
 
 
 def checksum(path: Path) -> str:
     """Return the SHA-256 checksum of a file."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def main(folder: Path, parts_folder: Path) -> None:
+    """Pack a folder into parts and print their names, sizes and checksums."""
+    shutil.rmtree(parts_folder, ignore_errors=True)
+    parts_folder.mkdir(parents=True)
+    pack_folder(folder, parts_folder / "packed")
+    parts = split_parts(parts_folder / "packed", parts_folder)
+    (parts_folder / "packed").unlink()
+    print(json.dumps([(part.name, part.stat().st_size, checksum(part)) for part in parts]))
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]), Path(sys.argv[2]))

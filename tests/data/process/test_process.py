@@ -26,7 +26,7 @@ def test_alignment_undoes_a_turn_and_a_shift():
     affine = np.diag([-4.0, 4.0, 4.0, 1.0])
     affine[:3, 3] = [84, -84, -64]
     template = nib.Nifti1Image(make_head((43, 43, 33), affine), affine)
-    angle = np.deg2rad(8)
+    angle = np.deg2rad(20)
     turn = np.eye(4)
     turn[:2, :2] = [[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]]
     turn[:3, 3] = [9, -7, 5]
@@ -34,8 +34,7 @@ def test_alignment_undoes_a_turn_and_a_shift():
     head = np.asarray(template.dataobj)
     before = resample_from_to(nib.Nifti1Image(head, turn @ affine), template, order=1)
     assert similarity(np.asarray(before.dataobj), head) < 0.5
-    # This simple shape has few details, so the result varies between 0.89 and 1.
-    assert similarity(align(head, turn @ affine, template), head) > 0.85
+    assert similarity(align(head, turn @ affine, template), head) > 0.99
 
 
 def test_tissues_get_the_usual_levels_and_keep_their_share():

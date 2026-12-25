@@ -102,7 +102,7 @@ python -m venv .venv
 .venv/bin/pip install -e ".[dev,colab]"
 ```
 
-**4. Google hesabına bağlan** (sadece Colab'da eğitmek için, bir kez)
+**4. Google hesabına bağlan** (bir kez)
 
 ```sh
 .venv/bin/colab sessions
@@ -114,7 +114,7 @@ Komutlar proje klasöründe, bu sırayla çalıştırılır:
 
 | Komut | Ne yapar |
 | --- | --- |
-| `.venv/bin/python -m hafiza.data.download` | 📥 Üç veri setini indirir, açar ve eğitime hazırlar |
+| `.venv/bin/python -m hafiza.remote.prepare` | 📥 Üç veri setini Colab'da indirip işler, bilgisayara sadece işlenmiş veriyi indirir |
 | `.venv/bin/python -m hafiza.remote.train` | 🤖 Colab'ı açar, modeli eğitir, indirir ve Colab'ı kapatır |
 
 İki komut da ilerlemeyi yüzde olarak gösterir. Yarıda kesilirse aynı komut kaldığı yerden devam eder.
@@ -126,30 +126,32 @@ Komutlar proje klasöründe, bu sırayla çalıştırılır:
 
 <br>
 
-1. Büyük arşivlerin içinden sadece gereken dosyalar indirilir (yeni veriler 4,1 GB).
-2. Ham taramalarda beyin kafatasından ayrılır, parlaklık düzeltilir ve beyin standart konuma getirilir. Bilgisayar kullanılabilir kalsın diye işlemcinin en fazla yarısı kullanılır, bu adım 1 saat kadar sürebilir.
+Hepsi Colab'da, T4 ekran kartlı bir makinede yapılır:
+
+1. Büyük arşivlerin içinden sadece gereken dosyalar indirilir (toplam 5,3 GB, hepsi Colab'da kalır).
+2. Ham taramalarda beyin kafatasından ayrılır, parlaklık düzeltilir ve beyin standart konuma getirilir.
 3. Hizalaması bozuk çıkan taramalar elenir ve ekrana yazılır.
 4. Aynı kişinin farklı kimlikleri birleştirilir, hipokampus kutusu kesilir ve kişiler 5 kata bölünür.
 
-Sonuçlar `data/processed` klasörüne yazılır. Sadece hazırlığı tekrarlamak için: `.venv/bin/python -m hafiza.data.prepare`
+İşlenmiş veri 5 MB'lık parçalar halinde `data/processed` klasörüne iner ve Colab kapanır.
 
 </details>
 
 <details>
-<summary><b>Colab'da eğitim</b></summary>
+<summary><b>Colab komutları nasıl çalışır</b></summary>
 
 <br>
 
-Script T4 ekran kartlı bir oturum açar, veriyi 5 MB'lık parçalar halinde yükler ve 5 model eğitir. Sonuçlar `data/runs/<tarih>` klasörüne iner ve karşılaştırma tablosu ekrana yazılır.
+Her komut T4 ekran kartlı bir oturum açar, işi orada yapar, sonucu indirir ve oturumu kapatır. Eğitim komutu önce işlenmiş veriyi 5 MB'lık parçalar halinde yükler, sonra 5 model eğitir. Sonuçlar `data/runs/<tarih>` klasörüne iner ve karşılaştırma tablosu ekrana yazılır.
 
 | Durum | Ne olur |
 | --- | --- |
-| Ctrl+C veya internet kesintisi | Eğitim Colab'da sürer, aynı komut yeniden bağlanır |
-| Eğitim hata verirse | Hata ekrana yazılır, oturum kapanır |
-| Modeller indirilemezse | Oturum açık kalır, aynı komut tekrar dener |
-| Eğitimden vazgeçmek | `.venv/bin/python -m hafiza.remote.train --stop` |
+| Ctrl+C veya internet kesintisi | İş Colab'da sürer, aynı komut yeniden bağlanır |
+| Program hata verirse | Hata ekrana yazılır, oturum kapanır |
+| Sonuç indirilemezse | Oturum açık kalır, aynı komut tekrar dener |
+| Vazgeçmek | Aynı komutun sonuna `--stop` eklenir |
 
-Oturum açık kaldıkça Colab birimi harcanır. Kişisel bilgilerden yaş ve cinsiyet Colab'a gönderilmez.
+Oturum açık kaldıkça Colab birimi harcanır. Eğitim için yüklenen tabloda yaş ve cinsiyet bulunmaz.
 
 </details>
 
@@ -160,6 +162,7 @@ Oturum açık kaldıkça Colab birimi harcanır. Kişisel bilgilerden yaş ve ci
 
 | Komut | Ne yapar |
 | --- | --- |
+| `.venv/bin/python -m hafiza.data.download` | 📥 Hazırlığı bu bilgisayarda yapar (yavaş ve ağır) |
 | `.venv/bin/python -m hafiza.baseline.run` | 📏 Karşılaştırma modelini dener |
 | `.venv/bin/python -m hafiza.training.run` | 🤖 Modeli bu bilgisayarda eğitir (NVIDIA ekran kartı önerilir) |
 
@@ -195,7 +198,7 @@ Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions
 | `src/hafiza/evaluation/` | Bütün modellerin ortak metrikleri |
 | `src/hafiza/models/` | 3D CNN mimarisi |
 | `src/hafiza/training/` | Eğitim döngüsü ve veri artırma |
-| `src/hafiza/remote/` | Google Colab'da eğitim |
+| `src/hafiza/remote/` | Google Colab'da hazırlık ve eğitim |
 | `tests/` | Testler |
 | `docs/` | Dokümanlar ve görseller |
 | `data/` | Veriler, sadece yerelde |

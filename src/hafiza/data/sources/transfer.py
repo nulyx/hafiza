@@ -7,9 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
 
-from tqdm import tqdm
-
 from hafiza.data.sources.remote_zip import download_member
+from hafiza.progress import tqdm
 
 
 @dataclass(frozen=True)

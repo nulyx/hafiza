@@ -4,21 +4,19 @@ Eklenmesi planlanan özellikler. Tamamlananlar buradan silinip `DEVLOG.md` dosya
 
 ## Model
 
-- **Durum:** İlk 3D CNN karşılaştırma modeliyle aynı düzeyde kaldı. Yeni mimari (517 bin parametre) ve genişletilmiş veri hazır, eğitilmesi bekleniyor
+- **Durum:** İlk 3D CNN karşılaştırma modeliyle aynı düzeyde kaldı. Yeni mimarinin (517 bin parametre) ve genişletilmiş verinin kodu hazır, verinin hazırlanması ve modelin eğitilmesi bekleniyor
 - **Hedef:** Hafif kalarak karşılaştırma modelini açık farkla geçen, yüksek doğruluk (accuracy) veren bir model
 
 ## Veri
 
 - **Kaynak:** Radiata (OASIS-1 ve OASIS-2), BrainLat ve dış test için Zenodo 3935636, hepsi 60 yaş ve üstü
 - **Öncelik:** Başvuru istemeyen, herkese açık veriler
-- **Colab'da hazırlık:** Verileri indirme ve işleme de Google Colab'da yapılır, bilgisayara sadece işlenmiş veri iner. İlerleme şimdiki gibi `tqdm` çubuğuyla gösterilir
 - **İleride:** MCI etiketi için ADNI (başvuru gerektirir)
 
 ## Girdi
 
 - **Ana seçenek:** 3D MRI taramasından kesilen, iki hipokampusu ve çevresini içeren sabit bir kutu
-- **Karşılaştırma:** Aynı model tüm beyinle de eğitilir, daha iyi sonuç veren seçilir
-- **Yedek:** 3D model ezberlerse komşu kesitleri kanal olarak alan, önceden eğitilmiş hafif bir 2D CNN (2.5D)
+- **Karşılaştırma:** Aynı model tüm beyinle de eğitilir, daha iyi sonuç veren seçilir. Verisi hazırlık sırasında 3 mm çözünürlükte kaydedilir (`brains.npy`)
 
 ## Sınıflandırma
 

@@ -10,12 +10,12 @@ import numpy as np
 import pandas as pd
 import SimpleITK as sitk
 import torch
-from tqdm import tqdm
 
 from hafiza.data.process.align import align, similarity
 from hafiza.data.process.brain import BrainExtractor
 from hafiza.data.process.intensity import correct_bias, match_tissues
 from hafiza.data.process.load import load_scan
+from hafiza.progress import tqdm
 
 # Radiata scans reach 0.67 or more. Lower values mean that a step has failed.
 MIN_SIMILARITY = 0.6
@@ -54,7 +54,8 @@ def standardize(
     mask, head_volume = extractor(image)
     volume = image.get_fdata(dtype=np.float32)
     volume = match_tissues(correct_bias(volume, mask), mask)
-    aligned = np.clip(align(volume, image.affine, template), 0, None).astype(np.float32)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    aligned = np.clip(align(volume, image.affine, template, device), 0, None)
     quality = Quality(head_volume, similarity(aligned, np.asarray(template.dataobj)))
     return nib.Nifti1Image(aligned, template.affine), quality
 

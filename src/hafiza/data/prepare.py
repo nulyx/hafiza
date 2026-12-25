@@ -1,4 +1,4 @@
-"""Build the clean scan tables and the matching arrays of hippocampus crops.
+"""Build the clean scan tables and the matching arrays of model inputs.
 
 Usage: python -m hafiza.data.prepare
 """
@@ -10,13 +10,13 @@ from pathlib import Path
 import nibabel as nib
 import numpy as np
 import pandas as pd
-from tqdm import tqdm
 
-from hafiza.data.crop import crop_hippocampus
+from hafiza.data.crop import crop_hippocampus, shrink_brain
 from hafiza.data.folds import assign_folds
 from hafiza.data.process.standard import build_template, standardize_all, stay_in_background
 from hafiza.data.similarity import group_people, load_brain_matrix, similarity_matrix
 from hafiza.data.sources import brainlat, radiata, zenodo
+from hafiza.progress import tqdm
 
 # Scans of different people stay below 0.48 and matching ids start at 0.66.
 SAME_PERSON_THRESHOLD = 0.55
@@ -38,17 +38,20 @@ COLUMNS = [
 ]
 
 
-def load_crop(path: Path) -> np.ndarray:
-    """Load one scan and return its hippocampus crop."""
+def load_input(path: Path) -> tuple[np.ndarray, np.ndarray]:
+    """Load one scan and return its hippocampus crop and the small whole brain."""
     image = nib.load(path)
-    return crop_hippocampus(np.asarray(image.dataobj, dtype=np.float32), image.affine)
+    volume = np.asarray(image.dataobj, dtype=np.float32)
+    parts = crop_hippocampus(volume, image.affine), shrink_brain(volume)
+    return tuple(part.astype(np.float16) for part in parts)
 
 
-def load_crops(paths: Sequence[str], title: str) -> np.ndarray:
-    """Cut the hippocampus box out of every scan."""
+def load_inputs(paths: Sequence[str], title: str) -> tuple[np.ndarray, np.ndarray]:
+    """Load the crops and the small brains of all scans."""
     with ThreadPoolExecutor(4) as pool:
-        crops = tqdm(pool.map(load_crop, map(Path, paths)), total=len(paths), desc=title)
-        return np.stack(list(crops))
+        inputs = pool.map(load_input, map(Path, paths))
+        crops, brains = zip(*tqdm(inputs, total=len(paths), desc=title, unit="scan"), strict=True)
+    return np.stack(crops), np.stack(brains)
 
 
 def prepare_radiata(root: Path = radiata.DEFAULT_DIR) -> pd.DataFrame:
@@ -74,16 +77,21 @@ def add_person_ids(scans: pd.DataFrame) -> pd.DataFrame:
 
 
 def save(scans: pd.DataFrame, output: Path, prefix: str, title: str) -> None:
-    """Save a table and its crops. Row N of the table describes crop N of the array."""
+    """Save a table and its images. Row N of the table describes image N of both arrays."""
     output.mkdir(parents=True, exist_ok=True)
-    np.save(output / f"{prefix}crops.npy", load_crops(scans["path"].tolist(), title))
+    crops, brains = load_inputs(scans["path"].tolist(), title)
+    np.save(output / f"{prefix}crops.npy", crops)
+    np.save(output / f"{prefix}brains.npy", brains)
     columns = [*COLUMNS, "fold"] if "fold" in scans else COLUMNS
     scans[columns].to_csv(output / f"{prefix}scans.csv", index=False)
 
 
-def prepare(output: Path = DEFAULT_OUTPUT, work: Path = DEFAULT_WORK) -> None:
-    """Save scans.csv and crops.npy for cross-validation, and external_* for the last test."""
-    stay_in_background()
+def prepare(
+    output: Path = DEFAULT_OUTPUT, work: Path = DEFAULT_WORK, all_cores: bool = False
+) -> None:
+    """Save the scans for cross-validation, and external_* files for the last test."""
+    if not all_cores:
+        stay_in_background()
     oasis = prepare_radiata()
     template = build_template([Path(path) for path in oasis["path"][::6]], work / "template.nii.gz")
     raw = {}
