@@ -6,6 +6,7 @@ import SimpleITK as sitk
 
 SMOOTHING_MM = 0.5
 MAX_STEP_MM = 3.0
+SEED = 1
 
 
 def to_sitk(volume: np.ndarray, affine: np.ndarray) -> sitk.Image:
@@ -27,7 +28,8 @@ def _optimize(
     method = sitk.ImageRegistrationMethod()
     method.SetMetricAsCorrelation()
     method.SetMetricSamplingStrategy(method.REGULAR)
-    method.SetMetricSamplingPercentage(0.25)
+    # Without a fixed seed the same scan would come out slightly different every time.
+    method.SetMetricSamplingPercentage(0.25, seed=SEED)
     method.SetInterpolator(sitk.sitkLinear)
     # Steps are limited in millimetres. Otherwise the first step can turn a brain upside down.
     method.SetOptimizerAsRegularStepGradientDescent(
