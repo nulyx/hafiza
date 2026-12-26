@@ -11,12 +11,37 @@ Beyin MRI taramalarına bakarak Alzheimer'ı tespit etmeyi amaçlayan derin öğ
 ![Veri: 3D MRI](https://img.shields.io/badge/veri-3D%20MRI-89b4fa?style=flat-square&labelColor=1e1e24)
 ![Durum: geliştiriliyor](https://img.shields.io/badge/durum-geli%C5%9Ftiriliyor-8fb573?style=flat-square&labelColor=1e1e24)
 
-[Yaklaşım](#yaklaşım) · [Sonuçlar](#sonuçlar) · [Nereye bakıyor](#model-nereye-bakıyor) · [Veri](#veri) · [Kurulum](#kurulum) · [Kullanım](#kullanım) · [Yol haritası](#yol-haritası)
+[Böyle çalışır](#böyle-çalışır) · [Yaklaşım](#yaklaşım) · [Sonuçlar](#sonuçlar) · [Veri](#veri) · [Kurulum](#kurulum) · [Kullanım](#kullanım) · [Yol haritası](#yol-haritası)
 
 </div>
 
 > [!WARNING]
 > Bu proje araştırma ve eğitim amaçlıdır. Tıbbi teşhis için kullanılamaz.
+
+## Böyle çalışır
+
+**MRI taraması girer → model 3D olarak inceler → "sağlıklı" veya "Alzheimer" der.** Aşağıda solda modele verilen görüntü, sağda modelin karar verirken en çok kullandığı yerler dönüyor.
+
+<table>
+<tr>
+<th align="center">🎯 Hipokampus modeli</th>
+<th align="center">🧠 Bütün beyin modeli</th>
+</tr>
+<tr>
+<td><a href="docs/views/README.md#hipokampus-modeli"><img src="docs/views/hippocampus.gif" alt="Hipokampus modeli: solda girdi, sağda kararda kullandığı yerler" width="100%"></a></td>
+<td><a href="docs/views/README.md#bütün-beyin-modeli"><img src="docs/views/brain.gif" alt="Bütün beyin modeli: solda girdi, sağda kararda kullandığı yerler" width="100%"></a></td>
+</tr>
+<tr>
+<td align="center">Hafıza bölgesini inceler<br>Hastaların <b>%84</b>'ünü, sağlıklıların <b>%63</b>'ünü bildi</td>
+<td align="center">Beynin tamamını inceler<br>Hastaların <b>%81</b>'ini, sağlıklıların <b>%50</b>'sini bildi</td>
+</tr>
+<tr>
+<td align="center"><a href="docs/views/README.md#hipokampus-modeli"><b>🔎 3D olarak kendin çevir</b></a></td>
+<td align="center"><a href="docs/views/README.md#bütün-beyin-modeli"><b>🔎 3D olarak kendin çevir</b></a></td>
+</tr>
+</table>
+
+<sub>Sarı ve beyaz yerler kararı en çok etkiler. Beyin gerçek bir kişi değil, herkese açık MNI152 şablonudur. Harita 444 kişinin ortalamasıdır ve hastalığın orada olduğunu kanıtlamaz.</sub>
 
 ## Yaklaşım
 
@@ -86,6 +111,11 @@ Bütün beyin modeli hipokampus modelinin gerisinde kaldı ve çıtayı geçemed
 
 Dış testte sadece 17 sağlıklı kişi var, bu yüzden oradaki sonuçlar belirsizdir. Orada üç model de hastaların %97'sini buldu, ama iki 3D CNN sağlıklıların sadece %41'ini, karşılaştırma modeli %12'sini tanıdı.
 
+**Modeller nereye bakıyor**
+
+- **Hipokampus modeli** en çok iki yandaki hipokampus bölgelerine bakıyor. Haritanın en güçlü noktası sol hipokampusun bulunduğu yerde.
+- **Bütün beyin modeli** hipokampusa değil, beynin ortasındaki sıvı boşluklarının (ventriküller) çevresine odaklanıyor. Bu boşluklar beyin küçüldükçe genişler, ama bu yaşlanmayla da olur.
+
 **İlk sürüm (sadece OASIS, 239 kişi)**
 
 | Model | Dengeli doğruluk | AUC | Durum |
@@ -98,31 +128,6 @@ Dış testte sadece 17 sağlıklı kişi var, bu yüzden oradaki sonuçlar belir
 > Rastgele tahmin %50 dengeli doğruluk ve 0,5 AUC verir. 3D CNN'in geçmesi gereken çıta kalın yazılan satırdır.
 > İlk 3D CNN kendi verisindeki çıtayla aynı düzeydedir: 0,5 puanlık fark, katlar arasındaki yaklaşık 8 puanlık sapmanın çok altında kalır.
 > İlk sürüm farklı kişilerle ölçüldüğü için şimdiki veriyle karşılaştırılmaz.
-
-## Model nereye bakıyor
-
-Solda modele giren kısım, sağda kararı en çok etkileyen yerler var. Renk sarıya ve beyaza yaklaştıkça etki artar.
-
-<table>
-<tr>
-<th align="center">🎯 Hipokampus modeli</th>
-<th align="center">🧠 Bütün beyin modeli</th>
-</tr>
-<tr>
-<td><a href="docs/views/README.md#hipokampus-modeli"><img src="docs/views/hippocampus.gif" alt="Hipokampus modelinin dönen ısı haritası" width="100%"></a></td>
-<td><a href="docs/views/README.md#bütün-beyin-modeli"><img src="docs/views/brain.gif" alt="Bütün beyin modelinin dönen ısı haritası" width="100%"></a></td>
-</tr>
-<tr>
-<td align="center"><a href="docs/views/README.md#hipokampus-modeli"><b>🔎 Ayrıntılı bak</b></a></td>
-<td align="center"><a href="docs/views/README.md#bütün-beyin-modeli"><b>🔎 Ayrıntılı bak</b></a></td>
-</tr>
-</table>
-
-- **Hipokampus modeli** en çok iki yandaki hipokampus bölgelerine bakıyor. Haritanın en güçlü noktası sol hipokampusun bulunduğu yerde.
-- **Bütün beyin modeli** hipokampusa değil, beynin ortasındaki sıvı boşluklarının (ventriküller) çevresine odaklanıyor. Bu boşluklar beyin küçüldükçe genişler, ama bu yaşlanmayla da olur.
-
-> [!NOTE]
-> Görüntüdeki beyin gerçek bir kişiye ait değildir, herkese açık MNI152 şablonudur. Isı haritası 444 kişinin ortalamasıdır. Modelin nereye baktığını gösterir, hastalığın orada olduğunu kanıtlamaz.
 
 ## Veri
 
