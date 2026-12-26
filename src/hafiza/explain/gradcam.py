@@ -10,13 +10,15 @@ from torch.nn import functional
 from hafiza.models.cnn import HippocampusNet
 
 
-def load_model(path: Path) -> tuple[HippocampusNet, float, float]:
+def load_model(
+    path: Path, device: torch.device | str = "cpu"
+) -> tuple[HippocampusNet, float, float]:
     """Load a trained network with the mean and deviation of its training scans."""
     state = torch.load(path, map_location="cpu", weights_only=True)
     mean, std = float(state.pop("mean")), float(state.pop("std"))
     model = HippocampusNet()
     model.load_state_dict(state)
-    return model.eval(), mean, std
+    return model.to(device).eval(), mean, std
 
 
 def explain(model: HippocampusNet, crop: torch.Tensor) -> tuple[float, np.ndarray]:
@@ -44,19 +46,25 @@ def explain(model: HippocampusNet, crop: torch.Tensor) -> tuple[float, np.ndarra
     heat = functional.interpolate(
         heat[None, None], size=crop.shape, mode="trilinear", align_corners=False
     )
-    return logit.item(), heat[0, 0].numpy()
+    return logit.item(), heat[0, 0].cpu().numpy()
 
 
 def explain_with_all(paths: Sequence[Path], crop: np.ndarray) -> tuple[float, np.ndarray]:
+    """Load several models and explain the crop with all of them."""
+    return explain_together([load_model(path) for path in paths], crop)
+
+
+def explain_together(
+    models: Sequence[tuple[HippocampusNet, float, float]], crop: np.ndarray
+) -> tuple[float, np.ndarray]:
     """Average several models. Return the AD probability and a map between 0 and 1.
 
     Only models that agree with the common answer are part of the map.
     """
     results = []
-    for path in paths:
-        model, mean, std = load_model(path)
+    for model, mean, std in models:
         scan = (torch.from_numpy(crop.astype(np.float32)) - mean) / std
-        results.append(explain(model, scan))
+        results.append(explain(model, scan.to(next(model.parameters()).device)))
     probability = float(np.mean([1 / (1 + np.exp(-logit)) for logit, _ in results]))
     maps = [heat for logit, heat in results if (logit >= 0) == (probability >= 0.5)]
     heat = np.mean(maps, axis=0)

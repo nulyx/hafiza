@@ -98,7 +98,7 @@ def draw(crop: np.ndarray, heat: np.ndarray, title: str, region: Region) -> go.F
     return figure
 
 
-def save(figure: go.Figure, path: Path) -> None:
-    """Write a page that also works without internet."""
+def save(figure: go.Figure, path: Path, offline: bool = True) -> None:
+    """Write a page. An offline page also works without internet, but is 5 MB larger."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    figure.write_html(path, include_plotlyjs=True)
+    figure.write_html(path, include_plotlyjs=True if offline else "cdn")
