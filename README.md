@@ -127,6 +127,7 @@ Komutlar proje klasöründe, bu sırayla çalıştırılır:
 | `.venv/bin/python scripts/train_baseline.py` | 📏 Karşılaştırma modelini bu bilgisayarda eğitir ve ölçer |
 | `.venv/bin/python scripts/train_hippocampus.py` | 🎯 Hipokampusa bakan modeli Colab'da eğitir |
 | `.venv/bin/python scripts/train_brain.py` | 🧠 Bütün beyne bakan modeli Colab'da eğitir |
+| `.venv/bin/python scripts/test_all.py` | 🧪 Üç modeli de Colab'da test eder, sonuçları tek tabloda gösterir |
 | `.venv/bin/python scripts/view_hippocampus.py` | 🔎 Hipokampus modelinin kararını tarayıcıda 3D gösterir |
 | `.venv/bin/python scripts/view_brain.py` | 🔎 Bütün beyin modelinin kararını tarayıcıda 3D gösterir |
 
@@ -164,7 +165,9 @@ Her komut T4 ekran kartlı bir oturum açar, işi orada yapar, sonucu indirir ve
 | Sonuç indirilemezse | Oturum açık kalır, aynı komut tekrar dener |
 | Vazgeçmek | Aynı komutun sonuna `--stop` eklenir |
 
-Oturum açık kaldıkça Colab birimi harcanır. Eğitim için yüklenen tabloda yaş ve cinsiyet bulunmaz.
+Oturum açık kaldıkça Colab birimi harcanır. Eğitim için yüklenen tabloda yaş ve cinsiyet bulunmaz. `test_all.py` bunları da yükler, çünkü karşılaştırma modeli onlarla çalışır.
+
+`test_all.py` her modelin en yeni eğitimini kullanır ve her kişiyi, onu eğitimde görmemiş modelle test eder. Eğitilmemiş model atlanır. Veri eğitimden sonra değiştiyse test başlamaz. Sonuç `data/runs/test/<tarih>` klasörüne de kaydedilir.
 
 </details>
 

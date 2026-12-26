@@ -28,7 +28,7 @@ def make_job(machine, tmp_path, monkeypatch):
     program = tmp_path / "program.py"
     program.write_text(PROGRAM)
 
-    def pack(target, data_dir, images):
+    def pack(target, *arguments):
         with tarfile.open(target, mode="w:gz") as archive:
             archive.add(program, "src/demo.py")
             archive.add(module.__file__.replace("remote/job.py", ""), "src/hafiza")

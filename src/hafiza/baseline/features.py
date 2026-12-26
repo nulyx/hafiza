@@ -8,6 +8,8 @@ FLUID_MAX_INTENSITY = 0.5
 
 DEMOGRAPHICS = ["age", "is_male", "head_volume"]
 ALL_FEATURES = [*DEMOGRAPHICS, "fluid_fraction"]
+# What the features are made from in the scan table.
+COLUMNS = ("age", "sex", "total_intracranial_volume")
 
 
 def fluid_fraction(crop: np.ndarray) -> float:

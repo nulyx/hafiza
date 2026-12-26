@@ -8,7 +8,7 @@ from pathlib import Path
 
 from hafiza.data.region import HIPPOCAMPUS
 from hafiza.progress import FILE_VARIABLE, tqdm
-from hafiza.remote.bundle import pack_source
+from hafiza.remote.bundle import SENT_COLUMNS, pack_source
 from hafiza.remote.colab import ColabError, Session
 from hafiza.remote.transfer import fetch, send
 
@@ -32,7 +32,9 @@ class Job:
     arguments: list[str] = field(default_factory=list)
     packages: tuple[str, ...] = ()
     data_dir: Path | None = None
-    images: str = HIPPOCAMPUS.file
+    images: tuple[str, ...] = (HIPPOCAMPUS.file,)
+    columns: tuple[str, ...] = SENT_COLUMNS
+    files: dict[str, Path] = field(default_factory=dict)
 
     def start(self) -> None:
         """Start the program in the background, so that it survives a lost connection."""
@@ -95,7 +97,7 @@ answer = {{
         try:
             with tempfile.TemporaryDirectory() as folder:
                 archive = Path(folder) / "archive"
-                pack_source(archive, self.data_dir, self.images)
+                pack_source(archive, self.data_dir, self.images, self.columns, self.files)
                 send(self.session, archive, REMOTE)
             self.start()
         except BaseException:

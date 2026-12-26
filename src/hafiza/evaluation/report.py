@@ -1,4 +1,4 @@
-"""Compare the CNN with the baseline in one readable table."""
+"""Compare models in one readable table."""
 
 import pandas as pd
 
@@ -11,10 +11,13 @@ COLUMNS = {
 NAMES = {"mean": "All (fold mean)", "external": "External hospital"}
 
 
-def compare(cnn: dict, baseline: dict) -> str:
-    """Return a table with one row per group of people and model."""
+def compare(models: dict[str, dict]) -> str:
+    """Return a table with one row per group of people and model.
+
+    `models` holds the results of every model under its name.
+    """
     rows = {}
-    for title, results in {"baseline": baseline, "CNN": cnn}.items():
+    for title, results in models.items():
         groups = {"mean": results["mean"], **results["datasets"], "external": results["external"]}
         for group, metrics in groups.items():
             if metrics is not None:

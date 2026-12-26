@@ -13,6 +13,7 @@ Eklenen özellikler, en yeni tarih üstte.
 - 3D görüntüleyici eklendi (`python -m hafiza.explain.view`): modele giren kısım ve kararı etkileyen yerlerin gradyana dayalı ısı haritası.
 - Bütün komutlar `scripts/` klasöründe toplandı, eski `python -m hafiza...` komutları kaldırıldı: veri hazırlama, üç eğitim ve iki 3D görüntüleyici. Veri zaten varsa hazırlama komutu önce sorar.
 - Bütün beyne bakan modelin eğitimi ve görüntüleyicisi eklendi (3 mm, aynı mimari). Henüz eğitilmedi.
+- `scripts/test_all.py` eklendi: karşılaştırma, hipokampus ve bütün beyin modellerini Colab'da test edip tek tabloda gösterir.
 - 2.5D yedek planı bırakıldı.
 
 ## 2026-12-25

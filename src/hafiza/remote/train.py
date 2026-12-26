@@ -38,7 +38,7 @@ def make_job(data_dir: Path, epochs: int, seeds: int, region: Region) -> Job:
             *("--region", region.name),
         ],
         data_dir=data_dir,
-        images=region.file,
+        images=(region.file,),
     )
 
 
@@ -57,6 +57,6 @@ def main(region: Region) -> None:
     def action() -> None:
         job.run(output, options.gpu)
         results = json.loads((output / "results.json").read_text())
-        print(compare(results, evaluate(options.data_dir)))
+        print(compare({"baseline": evaluate(options.data_dir), region.name: results}))
 
     execute(job.session, options.stop, action)
