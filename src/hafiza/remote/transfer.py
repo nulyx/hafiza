@@ -51,11 +51,15 @@ def send(session: Session, archive: Path, remote: str) -> None:
 def fetch(session: Session, remote: str, folder: str, output: Path) -> list[str]:
     """Pack a remote folder, download it in parts and unpack it. Return the file names."""
     print("Packing the results on Colab")
+    program = (
+        "from pathlib import Path; from hafiza.remote.bundle import pack_parts; "
+        f"pack_parts(Path({folder!r}), Path('results'))"
+    )
     listing = session.ask(
         f"""
 import json, os, subprocess, sys
 result = subprocess.run(
-    [sys.executable, "-m", "hafiza.remote.bundle", {folder!r}, "results"], cwd={remote!r},
+    [sys.executable, "-c", {program!r}], cwd={remote!r},
     env=os.environ | {{"PYTHONPATH": "{remote}/src"}}, capture_output=True, text=True, check=True,
 )
 answer = json.loads(result.stdout)

@@ -8,7 +8,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from hafiza.remote.bundle import checksum, join_parts, join_script, main, pack_source, split_parts
+from hafiza.remote.bundle import (
+    checksum,
+    join_parts,
+    join_script,
+    pack_parts,
+    pack_source,
+    split_parts,
+)
 
 
 @pytest.fixture
@@ -66,7 +73,7 @@ def test_source_without_data_carries_the_current_time(tmp_path):
 def test_results_folder_is_packed_and_listed(tmp_path, capsys):
     (tmp_path / "run").mkdir()
     (tmp_path / "run/model.pt").write_bytes(b"weights")
-    main(tmp_path / "run", tmp_path / "parts")
+    pack_parts(tmp_path / "run", tmp_path / "parts")
     listing = json.loads(capsys.readouterr().out)
     assert [name for name, _, _ in listing] == ["part0000"]
     join_parts(tmp_path / "parts", [value for _, _, value in listing], tmp_path / "target")

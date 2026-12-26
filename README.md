@@ -186,18 +186,6 @@ Sayfalar `data/views/hippocampus` ve `data/views/brain` klasörlerine kaydedilir
 </details>
 
 <details>
-<summary><b>Tek tek çalıştırılabilen adımlar</b></summary>
-
-<br>
-
-| Komut | Ne yapar |
-| --- | --- |
-| `.venv/bin/python -m hafiza.data.download` | 📥 Hazırlığı bu bilgisayarda yapar (yavaş ve ağır) |
-| `.venv/bin/python -m hafiza.training.run` | 🤖 Modeli bu bilgisayarda eğitir (NVIDIA ekran kartı önerilir) |
-
-</details>
-
-<details>
 <summary><b>Geliştirme</b></summary>
 
 <br>

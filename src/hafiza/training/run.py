@@ -88,7 +88,8 @@ def run(
     return summary
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Read the options and train. This is what runs on Colab."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=Path("data/processed"))
     parser.add_argument("--output", type=Path, default=Path("data/runs/local"))

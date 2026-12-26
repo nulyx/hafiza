@@ -1,9 +1,6 @@
 """Download all datasets and prepare them for training.
 
-Usage: python -m hafiza.data.download
-
-An interrupted run can be started again. It continues where it stopped. This is heavy work for
-a small computer. To do it on Google Colab instead, use python scripts/prepare_data.py
+This runs on Google Colab, started by scripts/prepare_data.py.
 """
 
 import argparse
@@ -23,7 +20,3 @@ def main() -> None:
     print("\nStep 2/2: preparing")
     prepare.prepare(all_cores=options.all_cores)
     print(f"\nPeople per dataset:\n{prepare.summarize()}\n\nSaved to {prepare.DEFAULT_OUTPUT}")
-
-
-if __name__ == "__main__":
-    main()

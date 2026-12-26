@@ -4,7 +4,6 @@ import hashlib
 import io
 import json
 import shutil
-import sys
 import tarfile
 import time
 from pathlib import Path
@@ -115,7 +114,7 @@ def checksum(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def main(folder: Path, parts_folder: Path) -> None:
+def pack_parts(folder: Path, parts_folder: Path) -> None:
     """Pack a folder into parts and print their names, sizes and checksums."""
     shutil.rmtree(parts_folder, ignore_errors=True)
     parts_folder.mkdir(parents=True)
@@ -123,7 +122,3 @@ def main(folder: Path, parts_folder: Path) -> None:
     parts = split_parts(parts_folder / "packed", parts_folder)
     (parts_folder / "packed").unlink()
     print(json.dumps([(part.name, part.stat().st_size, checksum(part)) for part in parts]))
-
-
-if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))

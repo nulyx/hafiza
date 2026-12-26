@@ -1,9 +1,5 @@
-"""Build the clean scan tables and the matching arrays of model inputs.
+"""Build the clean scan tables and the matching arrays of model inputs."""
 
-Usage: python -m hafiza.data.prepare
-"""
-
-import argparse
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -141,15 +137,3 @@ def summarize(output: Path = DEFAULT_OUTPUT) -> str:
     return scans.pivot_table(
         index="cohort", columns="label", values="person_id", aggfunc="nunique", fill_value=0
     ).to_string()
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
-        "--only-tables", action="store_true", help="keep the images, renew people and folds"
-    )
-    if parser.parse_args().only_tables:
-        refresh_tables()
-    else:
-        prepare()
-    print(f"\nPeople per dataset:\n{summarize()}\n\nSaved to {DEFAULT_OUTPUT}")

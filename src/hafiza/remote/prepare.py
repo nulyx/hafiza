@@ -11,7 +11,7 @@ you press Ctrl+C, the work goes on. Run the same command again to keep following
 
 from pathlib import Path
 
-from hafiza.data.prepare import DEFAULT_OUTPUT
+from hafiza.data.prepare import DEFAULT_OUTPUT, refresh_tables, summarize
 from hafiza.remote.colab import Session
 from hafiza.remote.command import execute, make_parser
 from hafiza.remote.job import Job
@@ -48,7 +48,16 @@ def confirm_replacing(output: Path) -> bool:
 def main() -> None:
     parser = make_parser(__doc__)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument(
+        "--only-tables",
+        action="store_true",
+        help="keep the images and only search for repeated people again, on this computer",
+    )
     options = parser.parse_args()
+    if options.only_tables:
+        refresh_tables(options.output)
+        print(summarize(options.output))
+        return
     if not options.stop and not confirm_replacing(options.output):
         print("Vazgeçildi, eski veri duruyor")
         return

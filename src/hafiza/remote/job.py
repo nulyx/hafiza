@@ -1,5 +1,6 @@
-"""Run a Python module on Colab from opening the machine to closing it."""
+"""Run a program of this package on Colab from opening the machine to closing it."""
 
+import shlex
 import tempfile
 import time
 from dataclasses import dataclass, field
@@ -23,7 +24,7 @@ class JobError(RuntimeError):
 
 @dataclass(frozen=True)
 class Job:
-    """What to run on Colab, and which remote folder holds the results."""
+    """Which module's main function to run on Colab, and which remote folder holds the results."""
 
     session: Session
     module: str
@@ -35,7 +36,9 @@ class Job:
 
     def start(self) -> None:
         """Start the program in the background, so that it survives a lost connection."""
-        command = " ".join(["python", "-m", self.module, *self.arguments])
+        command = shlex.join(
+            ["python", "-c", f"from {self.module} import main; main()", *self.arguments]
+        )
         if self.packages:
             install = f"python -m pip install -q {' '.join(map(repr, self.packages))}"
             command = f"echo Installing packages && {install} && {command}"

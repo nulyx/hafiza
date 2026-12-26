@@ -48,8 +48,3 @@ def download(root: Path = DEFAULT_DIR) -> pd.DataFrame:
             for job in tqdm(as_completed(jobs), total=len(jobs), desc=title, unit="file"):
                 job.result()
     return scans
-
-
-if __name__ == "__main__":
-    selected = download()
-    print(f"{len(selected)} scans ready in {DEFAULT_DIR}")

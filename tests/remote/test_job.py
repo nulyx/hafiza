@@ -10,15 +10,16 @@ from hafiza.remote.job import Job, JobError
 PROGRAM = """
 import pathlib, sys
 from hafiza.progress import tqdm
-print("hello from Colab")
-if "fail" in sys.argv:
-    sys.exit("something broke")
-for title in ("first", "second"):
-    for _ in tqdm(range(40), desc=title, unit="scan"):
-        pass
-pathlib.Path("out").mkdir()
-pathlib.Path("out/large.bin").write_bytes(bytes(range(256)) * 50)
-pathlib.Path("out/runs.txt").write_text("done")
+def main():
+    print("hello from Colab")
+    if "fail" in sys.argv:
+        sys.exit("something broke")
+    for title in ("first", "second"):
+        for _ in tqdm(range(40), desc=title, unit="scan"):
+            pass
+    pathlib.Path("out").mkdir()
+    pathlib.Path("out/large.bin").write_bytes(bytes(range(256)) * 50)
+    pathlib.Path("out/runs.txt").write_text("done")
 """
 
 
