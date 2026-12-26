@@ -12,9 +12,12 @@ Eklenen özellikler, en yeni tarih üstte.
 - Yeni 3D CNN eğitildi (5 model): balanced accuracy 0,734, AUC 0,820. Karşılaştırma modeline göre AUC farkının %95 aralığı -0,002 ile 0,085. Dış testte AUC 0,871 (karşılaştırma 0,795).
 - 3D görüntüleyici eklendi (`python -m hafiza.explain.view`): modele giren kısım ve kararı etkileyen yerlerin gradyana dayalı ısı haritası.
 - Bütün komutlar `scripts/` klasöründe toplandı, eski `python -m hafiza...` komutları kaldırıldı: veri hazırlama, üç eğitim ve iki 3D görüntüleyici. Veri zaten varsa hazırlama komutu önce sorar.
-- Bütün beyne bakan modelin eğitimi ve görüntüleyicisi eklendi (3 mm, aynı mimari). Henüz eğitilmedi.
+- Bütün beyne bakan modelin eğitimi ve görüntüleyicisi eklendi (3 mm, aynı mimari).
 - `scripts/test/test_all.py` eklendi: karşılaştırma, hipokampus ve bütün beyin modellerini Colab'da test edip tek tabloda gösterir.
 - Komutlar `scripts/data`, `scripts/train` ve `scripts/test` klasörlerine ayrıldı. Her model için ayrı test komutu eklendi, karşılaştırma modeli artık eğitilince kaydedilir.
+- Bütün beyin modeli eğitildi (5 model, 70 dakika): balanced accuracy 0,656, AUC 0,743. Doğrulama hatası 5 katın hepsinde hipokampus modelinden yüksek.
+- `test_all.py` ilk kez gerçek Colab'da çalıştı, üç modelin sonucu eğitim sonundakilerle birebir aynı çıktı.
+- README'ye iki modelin dönen ısı haritaları eklendi (`scripts/test/make_gifs.py`). Beyin herkese açık MNI152 şablonudur, harita bütün kişilerin ortalamasıdır.
 - 2.5D yedek planı bırakıldı.
 
 ## 2026-12-25

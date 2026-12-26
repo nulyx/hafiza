@@ -11,7 +11,7 @@ Beyin MRI taramalarına bakarak Alzheimer'ı tespit etmeyi amaçlayan derin öğ
 ![Veri: 3D MRI](https://img.shields.io/badge/veri-3D%20MRI-89b4fa?style=flat-square&labelColor=1e1e24)
 ![Durum: geliştiriliyor](https://img.shields.io/badge/durum-geli%C5%9Ftiriliyor-8fb573?style=flat-square&labelColor=1e1e24)
 
-[Yaklaşım](#yaklaşım) · [Sonuçlar](#sonuçlar) · [Veri](#veri) · [Kurulum](#kurulum) · [Kullanım](#kullanım) · [Yol haritası](#yol-haritası)
+[Yaklaşım](#yaklaşım) · [Sonuçlar](#sonuçlar) · [Nereye bakıyor](#model-nereye-bakıyor) · [Veri](#veri) · [Kurulum](#kurulum) · [Kullanım](#kullanım) · [Yol haritası](#yol-haritası)
 
 </div>
 
@@ -20,22 +20,34 @@ Beyin MRI taramalarına bakarak Alzheimer'ı tespit etmeyi amaçlayan derin öğ
 
 ## Yaklaşım
 
-Hipokampus, hafızayla ilgili küçük bir beyin bölgesidir ve Alzheimer'da erken küçülen yapılardan biridir. HAFIZA bu yüzden beynin tamamı yerine önce bu bölgeye bakar.
+Hipokampus, hafızayla ilgili küçük bir beyin bölgesidir ve Alzheimer'da erken küçülen yapılardan biridir. HAFIZA'nın ana modeli bu yüzden sadece bu bölgeye bakar. Bu seçimi sınamak için aynı mimariyle **bütün beyne bakan** ikinci bir model de eğitildi.
+
+| | 🎯 Hipokampus modeli | 🧠 Bütün beyin modeli |
+| --- | :---: | :---: |
+| Baktığı yer | İki hipokampus ve çevresi | Beynin tamamı |
+| Çözünürlük | 1,5 mm | 3 mm |
+| Parametre | 517 bin | 517 bin |
+| Eğitim verisi ve katlar | Aynı | Aynı |
 
 ```mermaid
 flowchart LR
     A["🧠 <b>MRI</b><br>778 tarama"] --> B["👥 <b>Eşleştirme</b><br>444 kişi"]
     B --> C["✂️ <b>Kesim</b><br>hipokampus kutusu"]
+    B --> H["🧠 <b>Küçültme</b><br>bütün beyin, 3 mm"]
     C --> D["🔀 <b>Bölme</b><br>kişiye göre 5 kat"]
+    H --> D
     D --> E["📏 <b>Karşılaştırma</b><br>basit model"]
-    D --> F["🤖 <b>3D CNN</b><br>517 bin parametre"]
-    F --> G["🏥 <b>Dış test</b><br>başka bir hastane"]
+    D --> F["🎯 <b>Hipokampus modeli</b><br>3D CNN"]
+    D --> I["🧠 <b>Bütün beyin modeli</b><br>3D CNN"]
+    E --> G["🏥 <b>Dış test</b><br>başka bir hastane"]
+    F --> G
+    I --> G
     classDef veri fill:#1e1e24,stroke:#89b4fa,stroke-width:2px,color:#e6e6ea
     classDef islem fill:#1e1e24,stroke:#cba6f7,stroke-width:2px,color:#e6e6ea
     classDef hazir fill:#1e1e24,stroke:#8fb573,stroke-width:2px,color:#e6e6ea
     class A,B veri
-    class C,D islem
-    class E,F,G hazir
+    class C,D,H islem
+    class E,F,G,I hazir
 ```
 
 | Özellik | Ne işe yarar |
@@ -53,11 +65,26 @@ Görev, sağlıklı (CN) ve Alzheimer (AD) taramalarını ayırmak. Değerler 5 
 
 **Şimdiki veri (OASIS ve BrainLat, 444 kişi)**
 
-| Model | Dengeli doğruluk | AUC | Durum |
+| Model | Dengeli doğruluk | AUC | Bulunan hasta | Bulunan sağlıklı |
+| --- | :---: | :---: | :---: | :---: |
+| Yaş, cinsiyet, kafa içi hacmi | %58,6 | 0,610 | %60,5 | %56,7 |
+| 📏 **Karşılaştırma modeli** (bunlar + kutudaki sıvı oranı) | **%70,3** | **0,778** | **%69,5** | **%71,1** |
+| 🎯 Hipokampus modeli (3D CNN) | %73,4 | 0,820 | %84,2 | %62,7 |
+| 🧠 Bütün beyin modeli (3D CNN) | %65,6 | 0,743 | %81,3 | %49,9 |
+
+En iyi sonucu hipokampus modeli verdi, ama karşılaştırma modeliyle arasındaki fark henüz kesin değil: AUC farkının %95 aralığı -0,002 ile 0,085. En zayıf yanı, sağlıklıların yaklaşık %37'sine hasta demesi.
+
+Bütün beyin modeli hipokampus modelinin gerisinde kaldı ve çıtayı geçemedi. Doğrulama hatası da 5 katın hepsinde daha yüksek (ortalama 0,626'ya karşı 0,521). Bu, beynin geri kalanının bilgi taşımadığını kanıtlamaz: bütün beyin yarı çözünürlükte verildi ve az kişiyle geniş bir alandan öğrenmek daha zordur.
+
+**Veri setine göre AUC**
+
+| Model | OASIS | BrainLat | Dış test (İspanya, 52 kişi) |
 | --- | :---: | :---: | :---: |
-| Yaş, cinsiyet, kafa içi hacmi | %58,6 | 0,610 | ✅ |
-| **Bunlar + kutudaki sıvı oranı** | **%70,3** | **0,778** | ✅ |
-| Yeni 3D CNN | %73,4 | 0,820 | ✅ |
+| 📏 Karşılaştırma modeli | 0,765 | 0,803 | 0,795 |
+| 🎯 Hipokampus modeli | 0,774 | 0,857 | 0,871 |
+| 🧠 Bütün beyin modeli | 0,669 | 0,777 | 0,844 |
+
+Dış testte sadece 17 sağlıklı kişi var, bu yüzden oradaki sonuçlar belirsizdir. Orada üç model de hastaların %97'sini buldu, ama iki 3D CNN sağlıklıların sadece %41'ini, karşılaştırma modeli %12'sini tanıdı.
 
 **İlk sürüm (sadece OASIS, 239 kişi)**
 
@@ -70,7 +97,32 @@ Görev, sağlıklı (CN) ve Alzheimer (AD) taramalarını ayırmak. Değerler 5 
 > [!NOTE]
 > Rastgele tahmin %50 dengeli doğruluk ve 0,5 AUC verir. 3D CNN'in geçmesi gereken çıta kalın yazılan satırdır.
 > İlk 3D CNN kendi verisindeki çıtayla aynı düzeydedir: 0,5 puanlık fark, katlar arasındaki yaklaşık 8 puanlık sapmanın çok altında kalır.
-> İki tablo farklı kişilerle ölçüldüğü için birbiriyle karşılaştırılmaz.
+> İlk sürüm farklı kişilerle ölçüldüğü için şimdiki veriyle karşılaştırılmaz.
+
+## Model nereye bakıyor
+
+Solda modele giren kısım, sağda kararı en çok etkileyen yerler var. Renk sarıya ve beyaza yaklaştıkça etki artar.
+
+<table>
+<tr>
+<th align="center">🎯 Hipokampus modeli</th>
+<th align="center">🧠 Bütün beyin modeli</th>
+</tr>
+<tr>
+<td><a href="docs/views/README.md#hipokampus-modeli"><img src="docs/views/hippocampus.gif" alt="Hipokampus modelinin dönen ısı haritası" width="100%"></a></td>
+<td><a href="docs/views/README.md#bütün-beyin-modeli"><img src="docs/views/brain.gif" alt="Bütün beyin modelinin dönen ısı haritası" width="100%"></a></td>
+</tr>
+<tr>
+<td align="center"><a href="docs/views/README.md#hipokampus-modeli"><b>🔎 Ayrıntılı bak</b></a></td>
+<td align="center"><a href="docs/views/README.md#bütün-beyin-modeli"><b>🔎 Ayrıntılı bak</b></a></td>
+</tr>
+</table>
+
+- **Hipokampus modeli** en çok iki yandaki hipokampus bölgelerine bakıyor. Haritanın en güçlü noktası sol hipokampusun bulunduğu yerde.
+- **Bütün beyin modeli** hipokampusa değil, beynin ortasındaki sıvı boşluklarının (ventriküller) çevresine odaklanıyor. Bu boşluklar beyin küçüldükçe genişler, ama bu yaşlanmayla da olur.
+
+> [!NOTE]
+> Görüntüdeki beyin gerçek bir kişiye ait değildir, herkese açık MNI152 şablonudur. Isı haritası 444 kişinin ortalamasıdır. Modelin nereye baktığını gösterir, hastalığın orada olduğunu kanıtlamaz.
 
 ## Veri
 
@@ -133,6 +185,7 @@ Komutlar proje klasöründe, bu sırayla çalıştırılır:
 | `.venv/bin/python scripts/test/test_all.py` | 🏁 Eğitilmiş bütün modelleri Colab'da test eder, sonuçları tek tabloda gösterir |
 | `.venv/bin/python scripts/test/view_hippocampus.py` | 🔎 Hipokampus modelinin kararını tarayıcıda 3D gösterir |
 | `.venv/bin/python scripts/test/view_brain.py` | 🔎 Bütün beyin modelinin kararını tarayıcıda 3D gösterir |
+| `.venv/bin/python scripts/test/make_gifs.py` | 🎞️ README'deki dönen görselleri yeniden üretir (haritalar Colab'da hesaplanır) |
 
 Colab'da çalışan komutlar ilerlemeyi yüzde olarak gösterir. Yarıda kesilirse aynı komut kaldığı yerden devam eder.
 
@@ -224,7 +277,7 @@ Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions
 | `src/hafiza/evaluation/` | Bütün modellerin ortak metrikleri |
 | `src/hafiza/models/` | 3D CNN mimarisi |
 | `src/hafiza/training/` | Eğitim döngüsü ve veri artırma |
-| `src/hafiza/explain/` | Kararın 3D ısı haritası |
+| `src/hafiza/explain/` | Kararın 3D ısı haritası ve GIF çizimi |
 | `src/hafiza/remote/` | Google Colab'da hazırlık ve eğitim |
 | `tests/` | Testler |
 | `docs/` | Dokümanlar ve görseller |
@@ -240,7 +293,7 @@ Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions
 - [x] Hafif 3D CNN ile CN / AD ayrımı
 - [x] Daha fazla açık veri ve başka hastaneden dış test
 - [ ] Karşılaştırma modelini açık farkla geçmek
-- [ ] Tüm beyinle karşılaştırma
+- [x] Tüm beyinle karşılaştırma
 - [ ] Hafif bilişsel bozukluğu (MCI) da ekleyen üç sınıflı model
 
 ## Belgeler
@@ -255,3 +308,5 @@ Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions
 ## Lisans
 
 Kodlar [MIT](LICENSE) lisanslıdır. Lisans veri setlerini kapsamaz, onlar kendi kullanım şartlarına tabidir.
+
+Görsellerdeki şablon beyin: MNI152, Copyright (C) 1993-2004 Louis Collins, McConnell Brain Imaging Centre, Montreal Neurological Institute, McGill University.
