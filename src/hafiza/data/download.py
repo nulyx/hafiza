@@ -1,6 +1,6 @@
 """Download all datasets and prepare them for training.
 
-This runs on Google Colab, started by scripts/prepare_data.py.
+This runs on Google Colab, started by scripts/data/prepare_data.py.
 """
 
 import argparse

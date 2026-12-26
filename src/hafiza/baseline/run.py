@@ -1,6 +1,6 @@
-"""Evaluate the baseline model on the same people as the CNN.
+"""Train and test the baseline model on the same people as the CNN.
 
-Usage: python scripts/train_baseline.py
+Usage: python scripts/train/train_baseline.py and python scripts/test/test_baseline.py
 """
 
 import json
@@ -10,12 +10,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
-from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from hafiza.baseline.features import ALL_FEATURES, DEMOGRAPHICS, build_features
 from hafiza.data.folds import N_FOLDS, split_scans
 from hafiza.evaluation.metrics import evaluate_scans, person_weights, summarize
+from hafiza.evaluation.report import compare
+from hafiza.evaluation.runs import BASELINE, BASELINE_FILE, RUNS, choose_runs
 
 DEFAULT_DATA = Path("data/processed")
 
@@ -27,56 +28,119 @@ def load_features(data_dir: Path, prefix: str = "") -> tuple[pd.DataFrame, pd.Da
     return scans, build_features(scans, crops)
 
 
+def fit(scans: pd.DataFrame, features: pd.DataFrame) -> list[dict]:
+    """Train one model per fold and return them as plain numbers.
+
+    The validation fold stays unused so that the CNN is trained on the same people.
+    """
+    models = []
+    for fold in range(N_FOLDS):
+        train = split_scans(scans, fold)[0]
+        scaler = StandardScaler().fit(features.loc[train.index])
+        model = LogisticRegression().fit(
+            scaler.transform(features.loc[train.index]),
+            train["label"] == "AD",
+            sample_weight=person_weights(train["person_id"]),
+        )
+        models.append(
+            {
+                "columns": list(features.columns),
+                "mean": scaler.mean_.tolist(),
+                "scale": scaler.scale_.tolist(),
+                "weights": model.coef_[0].tolist(),
+                "bias": float(model.intercept_[0]),
+            }
+        )
+    return models
+
+
+def predict(model: dict, features: pd.DataFrame) -> np.ndarray:
+    """Return the AD probability of every scan."""
+    values = (features[model["columns"]].to_numpy() - model["mean"]) / model["scale"]
+    return 1 / (1 + np.exp(-(values @ np.array(model["weights"]) + model["bias"])))
+
+
+def predict_test_folds(
+    models: list[dict], scans: pd.DataFrame, features: pd.DataFrame
+) -> pd.DataFrame:
+    """Predict every scan with the model that has never seen the person."""
+    parts = []
+    for fold, model in enumerate(models):
+        test = split_scans(scans, fold)[2]
+        parts.append(test.assign(probability=predict(model, features.loc[test.index])))
+    return pd.concat(parts)
+
+
+def evaluate_tables(
+    models: list[dict],
+    scans: pd.DataFrame,
+    features: pd.DataFrame,
+    external: pd.DataFrame | None = None,
+    external_features: pd.DataFrame | None = None,
+) -> dict:
+    """Test the models on their test folds and, all together, on the external scans."""
+    predictions = predict_test_folds(models, scans, features)
+    metrics = [{"fold": fold} | evaluate_scans(part) for fold, part in predictions.groupby("fold")]
+    if external is not None:
+        probabilities = [predict(model, external_features) for model in models]
+        external = external.assign(probability=np.mean(probabilities, axis=0))
+    return summarize(predictions, external, metrics)
+
+
 def cross_validate(
     scans: pd.DataFrame,
     features: pd.DataFrame,
     external: pd.DataFrame | None = None,
     external_features: pd.DataFrame | None = None,
 ) -> dict:
-    """Train on the training folds and summarize the predictions for the test folds.
+    """Train on the training folds and test on the test folds."""
+    return evaluate_tables(fit(scans, features), scans, features, external, external_features)
 
-    The validation fold stays unused so that the CNN is trained on the same people.
-    """
-    predictions, external_probabilities, metrics = [], [], []
-    for fold in range(N_FOLDS):
-        train, _, test = split_scans(scans, fold)
-        model = make_pipeline(StandardScaler(), LogisticRegression())
-        model.fit(
-            features.loc[train.index],
-            train["label"] == "AD",
-            logisticregression__sample_weight=person_weights(train["person_id"]),
-        )
-        part = test.assign(probability=model.predict_proba(features.loc[test.index])[:, 1])
-        predictions.append(part)
-        metrics.append({"fold": fold} | evaluate_scans(part))
-        if external is not None:
-            external_probabilities.append(model.predict_proba(external_features)[:, 1])
-    if external is not None:
-        external = external.assign(probability=np.mean(external_probabilities, axis=0))
-    return summarize(pd.concat(predictions), external, metrics)
+
+def evaluate_models(models: list[dict], data_dir: Path = DEFAULT_DATA) -> dict:
+    """Test trained models on the prepared data."""
+    external = ()
+    if (data_dir / "external_scans.csv").is_file():
+        external = load_features(data_dir, "external_")
+    return evaluate_tables(models, *load_features(data_dir), *external)
 
 
 def evaluate(data_dir: Path = DEFAULT_DATA, columns: list[str] = ALL_FEATURES) -> dict:
-    """Evaluate the baseline on the prepared data."""
+    """Train and test the baseline on the prepared data."""
     scans, features = load_features(data_dir)
-    if not (data_dir / "external_scans.csv").is_file():
-        return cross_validate(scans, features[columns])
-    external, external_features = load_features(data_dir, "external_")
-    return cross_validate(scans, features[columns], external, external_features[columns])
+    return evaluate_models(fit(scans, features[columns]), data_dir)
 
 
-def main() -> None:
-    if not (DEFAULT_DATA / "scans.csv").is_file():
-        raise SystemExit("The data is not ready. Run this first: python scripts/prepare_data.py")
-    output = Path("data/runs/baseline") / datetime.now().strftime("%Y-%m-%d-%H%M")
-    saved = {}
-    for name, columns in {"demographics": DEMOGRAPHICS, "with fluid": ALL_FEATURES}.items():
-        saved[name] = results = evaluate(columns=columns)
-        print(f"\n{name}: {', '.join(columns)}")
-        print(pd.DataFrame({key: results[key] for key in ("mean", "std")}).round(3).to_string())
-        for group, metrics in {**results["datasets"], "external": results["external"]}.items():
-            if metrics is not None:
-                print(f"{group}: AUC {metrics['auc']:.3f}, {metrics['balanced_accuracy']:.3f}")
+def train(data_dir: Path, output: Path) -> dict:
+    """Train the baseline, save it and return its results."""
+    scans, features = load_features(data_dir)
+    models = fit(scans, features[ALL_FEATURES])
+    results = evaluate_models(models, data_dir)
+    predictions = predict_test_folds(models, scans, features)
     output.mkdir(parents=True, exist_ok=True)
-    (output / "results.json").write_text(json.dumps(saved, indent=2))
+    predictions[["person_id", "label", "cohort", "fold", "probability"]].rename_axis("row").to_csv(
+        output / "predictions.csv"
+    )
+    (output / "results.json").write_text(json.dumps(results, indent=2))
+    (output / BASELINE_FILE).write_text(json.dumps(models, indent=2))
+    return results
+
+
+def train_main() -> None:
+    """Train the baseline on this computer. It takes a few seconds."""
+    if not (DEFAULT_DATA / "scans.csv").is_file():
+        raise SystemExit(
+            "The data is not ready. Run this first: python scripts/data/prepare_data.py"
+        )
+    output = RUNS / BASELINE / datetime.now().strftime("%Y-%m-%d-%H%M")
+    results = train(DEFAULT_DATA, output)
+    # Shows how much the fluid adds to what age, sex and head size already tell.
+    print(compare({"without fluid": evaluate(columns=DEMOGRAPHICS), BASELINE: results}))
     print(f"\nSaved to {output}")
+
+
+def test_main() -> None:
+    """Test the newest trained baseline on this computer."""
+    run = choose_runs(DEFAULT_DATA, (BASELINE,))[BASELINE]
+    models = json.loads((run / BASELINE_FILE).read_text())
+    print(compare({BASELINE: evaluate_models(models)}))

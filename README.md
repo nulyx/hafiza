@@ -123,13 +123,16 @@ Komutlar proje klasöründe, bu sırayla çalıştırılır:
 
 | Komut | Ne yapar |
 | --- | --- |
-| `.venv/bin/python scripts/prepare_data.py` | 📥 Veriyi Colab'da indirip işler, sonucu bilgisayara indirir. Veri zaten varsa önce sorar |
-| `.venv/bin/python scripts/train_baseline.py` | 📏 Karşılaştırma modelini bu bilgisayarda eğitir ve ölçer |
-| `.venv/bin/python scripts/train_hippocampus.py` | 🎯 Hipokampusa bakan modeli Colab'da eğitir |
-| `.venv/bin/python scripts/train_brain.py` | 🧠 Bütün beyne bakan modeli Colab'da eğitir |
-| `.venv/bin/python scripts/test_all.py` | 🧪 Üç modeli de Colab'da test eder, sonuçları tek tabloda gösterir |
-| `.venv/bin/python scripts/view_hippocampus.py` | 🔎 Hipokampus modelinin kararını tarayıcıda 3D gösterir |
-| `.venv/bin/python scripts/view_brain.py` | 🔎 Bütün beyin modelinin kararını tarayıcıda 3D gösterir |
+| `.venv/bin/python scripts/data/prepare_data.py` | 📥 Veriyi Colab'da indirip işler, sonucu bilgisayara indirir. Veri zaten varsa önce sorar |
+| `.venv/bin/python scripts/train/train_baseline.py` | 📏 Karşılaştırma modelini bu bilgisayarda eğitir ve ölçer |
+| `.venv/bin/python scripts/train/train_hippocampus.py` | 🎯 Hipokampusa bakan modeli Colab'da eğitir |
+| `.venv/bin/python scripts/train/train_brain.py` | 🧠 Bütün beyne bakan modeli Colab'da eğitir |
+| `.venv/bin/python scripts/test/test_baseline.py` | 🧪 Karşılaştırma modelini bu bilgisayarda test eder |
+| `.venv/bin/python scripts/test/test_hippocampus.py` | 🧪 Hipokampus modelini Colab'da test eder |
+| `.venv/bin/python scripts/test/test_brain.py` | 🧪 Bütün beyin modelini Colab'da test eder |
+| `.venv/bin/python scripts/test/test_all.py` | 🏁 Eğitilmiş bütün modelleri Colab'da test eder, sonuçları tek tabloda gösterir |
+| `.venv/bin/python scripts/test/view_hippocampus.py` | 🔎 Hipokampus modelinin kararını tarayıcıda 3D gösterir |
+| `.venv/bin/python scripts/test/view_brain.py` | 🔎 Bütün beyin modelinin kararını tarayıcıda 3D gösterir |
 
 Colab'da çalışan komutlar ilerlemeyi yüzde olarak gösterir. Yarıda kesilirse aynı komut kaldığı yerden devam eder.
 
@@ -167,7 +170,7 @@ Her komut T4 ekran kartlı bir oturum açar, işi orada yapar, sonucu indirir ve
 
 Oturum açık kaldıkça Colab birimi harcanır. Eğitim için yüklenen tabloda yaş ve cinsiyet bulunmaz. `test_all.py` bunları da yükler, çünkü karşılaştırma modeli onlarla çalışır.
 
-`test_all.py` her modelin en yeni eğitimini kullanır ve her kişiyi, onu eğitimde görmemiş modelle test eder. Eğitilmemiş model atlanır. Veri eğitimden sonra değiştiyse test başlamaz. Sonuç `data/runs/test/<tarih>` klasörüne de kaydedilir.
+Test komutları her modelin en yeni eğitimini kullanır ve her kişiyi, onu eğitimde görmemiş modelle test eder. `test_all.py` eğitilmemiş modelleri atlar. Veri eğitimden sonra değiştiyse test başlamaz. Colab'da yapılan testlerin sonucu `data/runs/test` klasörüne de kaydedilir.
 
 </details>
 
@@ -211,7 +214,9 @@ Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions
 
 | Klasör | İçerik |
 | --- | --- |
-| `scripts/` | Çalıştırılacak komutlar |
+| `scripts/data/` | Veri hazırlama komutu |
+| `scripts/train/` | Eğitim komutları |
+| `scripts/test/` | Test ve 3D görüntüleme komutları |
 | `src/hafiza/data/` | Eşleştirme, kesim ve bölme |
 | `src/hafiza/data/sources/` | Veri setlerini indirme |
 | `src/hafiza/data/process/` | Ham taramaları standart hale getirme |

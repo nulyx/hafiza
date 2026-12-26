@@ -1,6 +1,6 @@
 """Download and prepare all datasets on Google Colab with one command.
 
-Usage: python scripts/prepare_data.py
+Usage: python scripts/data/prepare_data.py
 
 Opens a Colab session with a graphics card, downloads and processes the scans there, saves
 only the finished data on this computer and closes the session. If the connection is lost or

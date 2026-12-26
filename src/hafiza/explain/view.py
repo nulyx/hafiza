@@ -1,6 +1,6 @@
 """Open a scan and the places that decided the answer as two 3D views in the browser.
 
-Usage: python scripts/view_hippocampus.py or python scripts/view_brain.py
+Usage: python scripts/test/view_hippocampus.py or python scripts/test/view_brain.py
     --scan 12      show this scan instead of a random one
     --label AD     choose a random scan of this group (AD or CN)
     --external     use the hospital that was never part of the training
@@ -72,7 +72,8 @@ def main(region: Region) -> None:
         run = options.run or newest_run(RUNS / region.name)
     except FileNotFoundError:
         raise SystemExit(
-            f"There is no trained model yet. Run this first: python scripts/train_{region.name}.py"
+            "There is no trained model yet. Run this first: "
+            f"python scripts/train/train_{region.name}.py"
         ) from None
     prefix = EXTERNAL if options.external else ""
     scans = pd.read_csv(DEFAULT_OUTPUT / f"{prefix}scans.csv")

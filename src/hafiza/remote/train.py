@@ -1,6 +1,6 @@
 """Train on Google Colab with one command.
 
-Usage: python scripts/train_hippocampus.py or python scripts/train_brain.py
+Usage: python scripts/train/train_hippocampus.py or python scripts/train/train_brain.py
 
 Opens a Colab session, uploads the data in small parts, trains, downloads the models and
 closes the session. If the connection is lost or you press Ctrl+C, the training goes on.
@@ -50,7 +50,7 @@ def main(region: Region) -> None:
     parser.add_argument("--seeds", type=int, default=1, help="models per fold")
     options = parser.parse_args()
     if not options.stop and not (options.data_dir / "external_scans.csv").is_file():
-        sys.exit("The data is not ready. Run this first: python scripts/prepare_data.py")
+        sys.exit("The data is not ready. Run this first: python scripts/data/prepare_data.py")
     output = options.output or RUNS / region.name / datetime.now().strftime("%Y-%m-%d-%H%M")
     job = make_job(options.data_dir, options.epochs, options.seeds, region)
 
