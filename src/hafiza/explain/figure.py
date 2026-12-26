@@ -7,9 +7,8 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from skimage.measure import marching_cubes
 
-from hafiza.data.crop import BOX_CENTER_MM
+from hafiza.data.region import Region
 
-VOXEL_MM = 1.5
 # Fluid is darker than this and stays open, so folds and ventricles become visible.
 TISSUE_LEVEL = 0.5
 # Shells around the places with at least this share of the strongest influence.
@@ -17,15 +16,17 @@ HEAT_SHELLS = ((0.35, 0.15), (0.55, 0.3), (0.75, 0.55), (0.9, 0.9))
 BACKGROUND = "#1e1e24"
 
 
-def _surface(volume: np.ndarray, level: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _surface(
+    volume: np.ndarray, level: float, region: Region
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return the corners in voxels, their place in MNI millimetres, and the triangles."""
     # The empty border closes the surface where the box cuts through the brain.
     corners, faces, _, _ = marching_cubes(np.pad(volume, 1), level)
     corners -= 1
-    places = (corners - (np.array(volume.shape) - 1) / 2) * VOXEL_MM
+    places = (corners - (np.array(volume.shape) - 1) / 2) * region.voxel_mm
     # Voxels run from right to left, but MNI coordinates from left to right.
     places[:, 0] *= -1
-    return corners, places + BOX_CENTER_MM, faces
+    return corners, places + region.center_mm, faces
 
 
 def _mesh(places: np.ndarray, faces: np.ndarray, **style) -> go.Mesh3d:
@@ -34,7 +35,7 @@ def _mesh(places: np.ndarray, faces: np.ndarray, **style) -> go.Mesh3d:
     return go.Mesh3d(x=x, y=y, z=z, i=i, j=j, k=k, hoverinfo="skip", **style)
 
 
-def draw(crop: np.ndarray, heat: np.ndarray, title: str) -> go.Figure:
+def draw(crop: np.ndarray, heat: np.ndarray, title: str, region: Region) -> go.Figure:
     """Draw the scan on the left and the influence map (0 to 1) on the right."""
     crop = crop.astype(np.float32)
     figure = make_subplots(
@@ -43,7 +44,7 @@ def draw(crop: np.ndarray, heat: np.ndarray, title: str) -> go.Figure:
         subplot_titles=("Modele giren kısım", "Kararı en çok etkileyen yerler"),
         horizontal_spacing=0.02,
     )
-    corners, places, faces = _surface(crop, TISSUE_LEVEL)
+    corners, places, faces = _surface(crop, TISSUE_LEVEL, region)
     nearest = np.clip(np.rint(corners), 0, np.array(crop.shape) - 1).astype(int)
     brightness = crop[tuple(nearest.T)]
     figure.add_trace(
@@ -63,7 +64,7 @@ def draw(crop: np.ndarray, heat: np.ndarray, title: str) -> go.Figure:
     for level, opacity in HEAT_SHELLS:
         if heat.max() <= level:
             continue
-        _, shell, triangles = _surface(heat, level)
+        _, shell, triangles = _surface(heat, level, region)
         figure.add_trace(
             _mesh(
                 shell,

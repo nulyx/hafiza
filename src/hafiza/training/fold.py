@@ -27,6 +27,7 @@ class Config:
     weight_decay: float = 0.05
     label_smoothing: float = 0.1
     ema_decay: float = 0.99
+    voxel_mm: float = 1.5
 
 
 @dataclass
@@ -118,7 +119,7 @@ def train_fold(
         for start in range(0, len(picked), config.batch_size):
             batch = picked[start : start + config.batch_size]
             smooth = target[batch] * (1 - config.label_smoothing) + config.label_smoothing / 2
-            inputs = augment(prepare(batch))
+            inputs = augment(prepare(batch), config.voxel_mm)
             with torch.autocast(device.type, enabled=crops.is_cuda):
                 logits = model(inputs)
             loss = functional.binary_cross_entropy_with_logits(logits.float(), smooth)

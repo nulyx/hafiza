@@ -3,7 +3,7 @@
 Usage: python -m hafiza.data.download
 
 An interrupted run can be started again. It continues where it stopped. This is heavy work for
-a small computer. To do it on Google Colab instead, use python -m hafiza.remote.prepare
+a small computer. To do it on Google Colab instead, use python scripts/prepare_data.py
 """
 
 import argparse

@@ -1,12 +1,12 @@
 """Download and prepare all datasets on Google Colab with one command.
 
-Usage: python -m hafiza.remote.prepare
+Usage: python scripts/prepare_data.py
 
 Opens a Colab session with a graphics card, downloads and processes the scans there, saves
 only the finished data on this computer and closes the session. If the connection is lost or
 you press Ctrl+C, the work goes on. Run the same command again to keep following it.
 
-    python -m hafiza.remote.prepare --stop     closes the session without waiting
+    --stop     closes the session without waiting
 """
 
 from pathlib import Path
@@ -32,17 +32,29 @@ def make_job() -> Job:
     )
 
 
+def confirm_replacing(output: Path) -> bool:
+    """Warn if there is prepared data already, and ask whether to make it again."""
+    if not (output / "scans.csv").is_file():
+        return True
+    print(f"UYARI: İşlenmiş veri zaten var: {output}")
+    print("Devam edersen veri Colab'da baştan işlenir ve eskisi silinip yerine yenisi konur.")
+    try:
+        answer = input("Devam edilsin mi? (e/h): ")
+    except EOFError:
+        return False
+    return answer.strip().lower() in ("e", "evet")
+
+
 def main() -> None:
     parser = make_parser(__doc__)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     options = parser.parse_args()
+    if not options.stop and not confirm_replacing(options.output):
+        print("Vazgeçildi, eski veri duruyor")
+        return
 
     def action() -> None:
         make_job().run(options.output, options.gpu)
-        print("The data is ready. Next step: python -m hafiza.remote.train")
+        print("The data is ready")
 
     execute(SESSION, options.stop, action)
-
-
-if __name__ == "__main__":
-    main()

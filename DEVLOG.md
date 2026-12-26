@@ -11,6 +11,8 @@ Eklenen özellikler, en yeni tarih üstte.
 - Veri 444 kişiye çıktı (237 AD, 221 CN etiketi) ve 52 kişilik dış test eklendi. Karşılaştırma modeli yeni veride: balanced accuracy 0,703, AUC 0,778.
 - Yeni 3D CNN eğitildi (5 model): balanced accuracy 0,734, AUC 0,820. Karşılaştırma modeline göre AUC farkının %95 aralığı -0,002 ile 0,085. Dış testte AUC 0,871 (karşılaştırma 0,795).
 - 3D görüntüleyici eklendi (`python -m hafiza.explain.view`): modele giren kısım ve kararı etkileyen yerlerin gradyana dayalı ısı haritası.
+- Komutlar `scripts/` klasöründe toplandı: veri hazırlama, üç eğitim ve iki 3D görüntüleyici. Veri zaten varsa hazırlama komutu önce sorar.
+- Bütün beyne bakan modelin eğitimi ve görüntüleyicisi eklendi (3 mm, aynı mimari). Henüz eğitilmedi.
 - 2.5D yedek planı bırakıldı.
 
 ## 2026-12-25

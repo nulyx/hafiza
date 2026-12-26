@@ -12,6 +12,7 @@ from pathlib import Path
 import pandas as pd
 
 import hafiza
+from hafiza.data.region import HIPPOCAMPUS
 
 # Large transfers to and from Colab fail, so files are sent in parts of this size.
 PART_BYTES = 5_000_000
@@ -27,7 +28,7 @@ def _add_bytes(archive: tarfile.TarFile, name: str, content: bytes) -> None:
     archive.addfile(info, io.BytesIO(content))
 
 
-def pack_source(target: Path, data_dir: Path | None = None) -> None:
+def pack_source(target: Path, data_dir: Path | None = None, images: str = HIPPOCAMPUS.file) -> None:
     """Write a tar.gz with the package source and, if a folder is given, its training data."""
     with tarfile.open(target, mode="w:gz", compresslevel=6) as archive:
         source = Path(hafiza.__file__).parent
@@ -40,7 +41,7 @@ def pack_source(target: Path, data_dir: Path | None = None) -> None:
                 table = pd.read_csv(data_dir / f"{prefix}scans.csv")
                 table = table[[column for column in SENT_COLUMNS if column in table]]
                 _add_bytes(archive, f"data/{prefix}scans.csv", table.to_csv(index=False).encode())
-                archive.add(data_dir / f"{prefix}crops.npy", f"data/{prefix}crops.npy")
+                archive.add(data_dir / f"{prefix}{images}", f"data/{prefix}{images}")
 
 
 def pack_folder(folder: Path, target: Path) -> None:

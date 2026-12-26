@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from hafiza.data.region import HIPPOCAMPUS
 from hafiza.explain.figure import draw, save
 from hafiza.explain.view import choose_scan, find_models, make_title, newest_run
 
@@ -11,7 +12,7 @@ def test_hot_spot_is_drawn_at_the_right_place(tmp_path):
     heat = np.zeros(crop.shape, np.float32)
     # Low voxel numbers are on the right side of the body, which is positive in MNI space.
     heat[8:14, 20:26, 10:16] = 1
-    figure = draw(crop, heat, "title")
+    figure = draw(crop, heat, "title", HIPPOCAMPUS)
     hottest = figure.data[-1]
     assert np.mean(hottest.x) == pytest.approx(31.5, abs=1)
     assert np.mean(hottest.y) == pytest.approx(-23.5, abs=1)
@@ -23,7 +24,7 @@ def test_hot_spot_is_drawn_at_the_right_place(tmp_path):
 
 def test_empty_map_can_be_drawn():
     crop = np.full((16, 16, 16), 0.8)
-    assert len(draw(crop, np.zeros(crop.shape), "title").data) == 2
+    assert len(draw(crop, np.zeros(crop.shape), "title", HIPPOCAMPUS).data) == 2
 
 
 def test_only_models_that_never_saw_the_person_are_used(tmp_path):

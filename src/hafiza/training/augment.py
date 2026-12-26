@@ -6,7 +6,7 @@ import torch
 from torch.nn import functional
 
 MAX_DEGREES = 10.0
-MAX_SHIFT_VOXELS = 3.0
+MAX_SHIFT_MM = 4.5
 # Kept small on purpose, because the size of the hippocampus is what we want to see.
 MAX_SCALE = 0.05
 
@@ -28,7 +28,7 @@ def _rotations(angles: torch.Tensor) -> torch.Tensor:
     return result
 
 
-def random_affine(batch: torch.Tensor) -> torch.Tensor:
+def random_affine(batch: torch.Tensor, voxel_mm: float) -> torch.Tensor:
     """Rotate, shift and scale every volume a little."""
     count, device = len(batch), batch.device
     # grid_sample expects the axes in reverse order, in units of half the volume size.
@@ -36,19 +36,19 @@ def random_affine(batch: torch.Tensor) -> torch.Tensor:
     scale = 1 + _uniform((count, 1, 1), MAX_SCALE, device)
     matrix = _rotations(_uniform((count, 3), math.radians(MAX_DEGREES), device)) * scale
     matrix = matrix * half[None, None, :] / half[None, :, None]
-    shift = _uniform((count, 3), MAX_SHIFT_VOXELS, device) / half
+    shift = _uniform((count, 3), MAX_SHIFT_MM / voxel_mm, device) / half
     grid = functional.affine_grid(
         torch.cat([matrix, shift[:, :, None]], dim=2), list(batch.shape), align_corners=False
     )
     return functional.grid_sample(batch, grid, padding_mode="border", align_corners=False)
 
 
-def augment(batch: torch.Tensor) -> torch.Tensor:
+def augment(batch: torch.Tensor, voxel_mm: float) -> torch.Tensor:
     """Apply all random changes to a batch shaped (samples, 1, left-right, back-front, up).
 
     Mirroring is not needed, because the network gives the same answer for mirrored crops.
     """
-    batch = random_affine(batch)
+    batch = random_affine(batch, voxel_mm)
     shape = (len(batch), 1, 1, 1, 1)
     batch = batch * (1 + _uniform(shape, 0.1, batch.device)) + _uniform(shape, 0.1, batch.device)
     return batch + torch.randn_like(batch) * 0.05

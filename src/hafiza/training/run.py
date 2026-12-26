@@ -2,7 +2,7 @@
 
 import argparse
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
@@ -10,30 +10,45 @@ import pandas as pd
 import torch
 
 from hafiza.data.folds import N_FOLDS, split_scans
+from hafiza.data.region import HIPPOCAMPUS, REGIONS, Region
 from hafiza.evaluation.metrics import evaluate_scans, summarize
 from hafiza.models.cnn import HippocampusNet, count_parameters
 from hafiza.training.fold import Config, train_fold
 from hafiza.training.progress import Progress
 
 
-def load_data(folder: Path, prefix: str, device: torch.device) -> tuple[pd.DataFrame, torch.Tensor]:
-    """Load a scan table and the crops that belong to it."""
+def load_data(
+    folder: Path, prefix: str, region: Region, device: torch.device
+) -> tuple[pd.DataFrame, torch.Tensor]:
+    """Load a scan table and the images that belong to it."""
     scans = pd.read_csv(folder / f"{prefix}scans.csv")
-    crops = torch.from_numpy(np.load(folder / f"{prefix}crops.npy")).unsqueeze(1).to(device)
+    images = region.pad(np.load(folder / f"{prefix}{region.file}"))
+    crops = torch.from_numpy(images).unsqueeze(1).to(device)
     if len(scans) != len(crops):
         raise ValueError(f"{len(scans)} scans do not match {len(crops)} crops")
     return scans, crops
 
 
-def run(data_dir: Path, output: Path, config: Config, folds: list[int], seeds: int) -> dict:
+def run(
+    data_dir: Path,
+    output: Path,
+    config: Config,
+    folds: list[int],
+    seeds: int,
+    region: Region = HIPPOCAMPUS,
+) -> dict:
     """Train a model for every fold and seed. Seeds of the same fold are averaged."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    scans, crops = load_data(data_dir, "", device)
+    scans, crops = load_data(data_dir, "", region, device)
     external, external_crops = None, None
     if (data_dir / "external_scans.csv").is_file():
-        external, external_crops = load_data(data_dir, "external_", device)
+        external, external_crops = load_data(data_dir, "external_", region, device)
+    config = replace(config, voxel_mm=region.voxel_mm)
     output.mkdir(parents=True, exist_ok=True)
-    print(f"device {device}, {count_parameters(HippocampusNet()):,} parameters", flush=True)
+    print(
+        f"region {region.name}, device {device}, {count_parameters(HippocampusNet()):,} parameters",
+        flush=True,
+    )
 
     progress = Progress(len(folds) * seeds, config.epochs)
     predictions, external_probabilities, metrics, history = [], [], [], []
@@ -63,6 +78,7 @@ def run(data_dir: Path, output: Path, config: Config, folds: list[int], seeds: i
             external["probability"] = np.mean(external_probabilities, axis=0)
             external.to_csv(output / "external_predictions.csv", index=False)
         summary = {
+            "region": region.name,
             "config": asdict(config),
             "seeds": seeds,
             "parameters": count_parameters(HippocampusNet()),
@@ -79,5 +95,7 @@ if __name__ == "__main__":
     parser.add_argument("--epochs", type=int, default=Config.epochs)
     parser.add_argument("--folds", type=int, nargs="+", default=list(range(N_FOLDS)))
     parser.add_argument("--seeds", type=int, default=1)
+    parser.add_argument("--region", choices=list(REGIONS), default=HIPPOCAMPUS.name)
     args = parser.parse_args()
-    run(args.data_dir, args.output, Config(epochs=args.epochs), args.folds, args.seeds)
+    config = Config(epochs=args.epochs)
+    run(args.data_dir, args.output, config, args.folds, args.seeds, REGIONS[args.region])

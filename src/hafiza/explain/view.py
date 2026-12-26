@@ -1,6 +1,6 @@
 """Open a scan and the places that decided the answer as two 3D views in the browser.
 
-Usage: python -m hafiza.explain.view
+Usage: python scripts/view_hippocampus.py or python scripts/view_brain.py
     --scan 12      show this scan instead of a random one
     --label AD     choose a random scan of this group (AD or CN)
     --external     use the hospital that was never part of the training
@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from hafiza.data.prepare import DEFAULT_OUTPUT, EXTERNAL
+from hafiza.data.region import Region
 from hafiza.explain.figure import draw, save
 from hafiza.explain.gradcam import explain_with_all
 
@@ -22,7 +23,7 @@ OUTPUT = Path("data/views")
 NAMES = {"AD": "Alzheimer (AD)", "CN": "Sağlıklı (CN)"}
 
 
-def newest_run(runs: Path = RUNS) -> Path:
+def newest_run(runs: Path) -> Path:
     """Return the latest training. Folder names start with the date."""
     found = sorted(path.parent for path in runs.glob("2*/fold0_seed0.pt"))
     if not found:
@@ -57,7 +58,7 @@ def make_title(scan: pd.Series, probability: float) -> str:
     )
 
 
-def main() -> None:
+def main(region: Region) -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -67,19 +68,22 @@ def main() -> None:
     parser.add_argument("--run", type=Path, help="default: the newest training")
     options = parser.parse_args()
 
+    try:
+        run = options.run or newest_run(RUNS / region.name)
+    except FileNotFoundError:
+        raise SystemExit(
+            f"There is no trained model yet. Run this first: python scripts/train_{region.name}.py"
+        ) from None
     prefix = EXTERNAL if options.external else ""
     scans = pd.read_csv(DEFAULT_OUTPUT / f"{prefix}scans.csv")
     number = choose_scan(scans, options.scan, options.label)
     scan = scans.loc[number]
-    crop = np.array(np.load(DEFAULT_OUTPUT / f"{prefix}crops.npy", mmap_mode="r")[number])
-    models = find_models(options.run or newest_run(), scan)
+    images = np.load(DEFAULT_OUTPUT / f"{prefix}{region.file}", mmap_mode="r")
+    crop = region.pad(images[number])
+    models = find_models(run, scan)
     probability, heat = explain_with_all(models, crop)
-    path = OUTPUT / f"{prefix}scan{number}.html"
-    save(draw(crop, heat, make_title(scan, probability)), path)
+    path = OUTPUT / region.name / f"{prefix}scan{number}.html"
+    save(draw(crop, heat, make_title(scan, probability), region), path)
     print(f"Scan {number}: AD probability {probability:.2f}, real label {scan['label']}")
     print(f"Saved to {path}")
     webbrowser.open(path.resolve().as_uri())
-
-
-if __name__ == "__main__":
-    main()

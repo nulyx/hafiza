@@ -1,8 +1,10 @@
 """Evaluate the baseline model on the same people as the CNN.
 
-Usage: python -m hafiza.baseline.run
+Usage: python scripts/train_baseline.py
 """
 
+import json
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -64,14 +66,17 @@ def evaluate(data_dir: Path = DEFAULT_DATA, columns: list[str] = ALL_FEATURES) -
 
 
 def main() -> None:
+    if not (DEFAULT_DATA / "scans.csv").is_file():
+        raise SystemExit("The data is not ready. Run this first: python scripts/prepare_data.py")
+    output = Path("data/runs/baseline") / datetime.now().strftime("%Y-%m-%d-%H%M")
+    saved = {}
     for name, columns in {"demographics": DEMOGRAPHICS, "with fluid": ALL_FEATURES}.items():
-        results = evaluate(columns=columns)
+        saved[name] = results = evaluate(columns=columns)
         print(f"\n{name}: {', '.join(columns)}")
         print(pd.DataFrame({key: results[key] for key in ("mean", "std")}).round(3).to_string())
         for group, metrics in {**results["datasets"], "external": results["external"]}.items():
             if metrics is not None:
                 print(f"{group}: AUC {metrics['auc']:.3f}, {metrics['balanced_accuracy']:.3f}")
-
-
-if __name__ == "__main__":
-    main()
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "results.json").write_text(json.dumps(saved, indent=2))
+    print(f"\nSaved to {output}")

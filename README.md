@@ -123,11 +123,14 @@ Komutlar proje klasöründe, bu sırayla çalıştırılır:
 
 | Komut | Ne yapar |
 | --- | --- |
-| `.venv/bin/python -m hafiza.remote.prepare` | 📥 Üç veri setini Colab'da indirip işler, bilgisayara sadece işlenmiş veriyi indirir |
-| `.venv/bin/python -m hafiza.remote.train` | 🤖 Colab'ı açar, modeli eğitir, indirir ve Colab'ı kapatır |
-| `.venv/bin/python -m hafiza.explain.view` | 🧠 Bir taramayı ve modelin kararını en çok etkileyen yerleri tarayıcıda 3D gösterir |
+| `.venv/bin/python scripts/prepare_data.py` | 📥 Veriyi Colab'da indirip işler, sonucu bilgisayara indirir. Veri zaten varsa önce sorar |
+| `.venv/bin/python scripts/train_baseline.py` | 📏 Karşılaştırma modelini bu bilgisayarda eğitir ve ölçer |
+| `.venv/bin/python scripts/train_hippocampus.py` | 🎯 Hipokampusa bakan modeli Colab'da eğitir |
+| `.venv/bin/python scripts/train_brain.py` | 🧠 Bütün beyne bakan modeli Colab'da eğitir |
+| `.venv/bin/python scripts/view_hippocampus.py` | 🔎 Hipokampus modelinin kararını tarayıcıda 3D gösterir |
+| `.venv/bin/python scripts/view_brain.py` | 🔎 Bütün beyin modelinin kararını tarayıcıda 3D gösterir |
 
-İlk iki komut ilerlemeyi yüzde olarak gösterir. Yarıda kesilirse aynı komut kaldığı yerden devam eder.
+Colab'da çalışan komutlar ilerlemeyi yüzde olarak gösterir. Yarıda kesilirse aynı komut kaldığı yerden devam eder.
 
 İlk sürümün modelleri [Releases](https://github.com/nulyx/hafiza/releases) sayfasındadır. Mimari değiştiği için onlar sadece `v0.1.0` etiketindeki kodla çalışır.
 
@@ -152,7 +155,7 @@ Hepsi Colab'da, T4 ekran kartlı bir makinede yapılır:
 
 <br>
 
-Her komut T4 ekran kartlı bir oturum açar, işi orada yapar, sonucu indirir ve oturumu kapatır. Eğitim komutu önce işlenmiş veriyi 5 MB'lık parçalar halinde yükler, sonra 5 model eğitir. Sonuçlar `data/runs/<tarih>` klasörüne iner ve karşılaştırma tablosu ekrana yazılır.
+Her komut T4 ekran kartlı bir oturum açar, işi orada yapar, sonucu indirir ve oturumu kapatır. Eğitim komutu önce işlenmiş veriyi 5 MB'lık parçalar halinde yükler, sonra 5 model eğitir. Sonuçlar `data/runs/<model>/<tarih>` klasörüne iner ve karşılaştırma tablosu ekrana yazılır.
 
 | Durum | Ne olur |
 | --- | --- |
@@ -178,7 +181,7 @@ Oturum açık kaldıkça Colab birimi harcanır. Eğitim için yüklenen tabloda
 | `--scan 12` | Belirli bir taramayı açar |
 | `--external` | Dış test hastanesinden seçer |
 
-Harita kabadır (yaklaşık 12 mm). Modelin nereye baktığını gösterir, hastalığın orada olduğunu kanıtlamaz.
+Sayfalar `data/views/hippocampus` ve `data/views/brain` klasörlerine kaydedilir. Harita kabadır (hipokampusta yaklaşık 12 mm, bütün beyinde 24 mm). Modelin nereye baktığını gösterir, hastalığın orada olduğunu kanıtlamaz.
 
 </details>
 
@@ -190,7 +193,6 @@ Harita kabadır (yaklaşık 12 mm). Modelin nereye baktığını gösterir, hast
 | Komut | Ne yapar |
 | --- | --- |
 | `.venv/bin/python -m hafiza.data.download` | 📥 Hazırlığı bu bilgisayarda yapar (yavaş ve ağır) |
-| `.venv/bin/python -m hafiza.baseline.run` | 📏 Karşılaştırma modelini dener |
 | `.venv/bin/python -m hafiza.training.run` | 🤖 Modeli bu bilgisayarda eğitir (NVIDIA ekran kartı önerilir) |
 
 </details>
@@ -218,6 +220,7 @@ Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions
 
 | Klasör | İçerik |
 | --- | --- |
+| `scripts/` | Çalıştırılacak komutlar |
 | `src/hafiza/data/` | Eşleştirme, kesim ve bölme |
 | `src/hafiza/data/sources/` | Veri setlerini indirme |
 | `src/hafiza/data/process/` | Ham taramaları standart hale getirme |
