@@ -5,7 +5,6 @@ Eklenmesi planlanan özellikler. Tamamlananlar buradan silinip `DEVLOG.md` dosya
 ## Model
 
 - **Hedef:** Hafif kalarak karşılaştırma modelini açık farkla geçen, yüksek doğruluk (accuracy) veren bir model
-- **Bütün beyin:** Kodu hazır model eğitilir ve hipokampus modeliyle karşılaştırılır, doğrulama verisinde daha iyi olan seçilir
 - **İsim:** Tüm beyne bakan modele geçilirse HAFIZA'nın açılımı "**H**acimsel **A**trofi **F**arkındalığı için **İ**leri **Z**ekâ **A**nalizi" olur, kutu kalırsa "Hipokampal" aynen kalır
 
 ## Ön eğitim
