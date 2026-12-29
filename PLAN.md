@@ -5,7 +5,7 @@ Eklenmesi planlanan özellikler. Tamamlananlar buradan silinip `DEVLOG.md` dosya
 ## Model
 
 - **Hedef:** Hafif kalarak karşılaştırma modelini açık farkla geçen, yüksek doğruluk (accuracy) veren bir model
-- **Yayın:** Eğitilmiş bütün beyin modeli (5 kat) ve sonuçları GitHub Releases'a eklenir, dosyalar eğitimin yapıldığı bilgisayarda `data/runs/brain` klasöründedir
+- **Yayın:** Eğitilmiş güncel hipokampus ve bütün beyin modelleri (5'er kat) özet sonuçlarıyla GitHub Releases'a `v0.2.0` olarak eklenir. Dosyalar eğitimin yapıldığı bilgisayarda `data/runs/hippocampus` ve `data/runs/brain` klasörlerindedir, kişi bazındaki `predictions.csv` yüklenmez
 
 ## Ön eğitim
 
