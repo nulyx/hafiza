@@ -45,18 +45,20 @@ class Job:
             install = f"python -m pip install -q {' '.join(map(repr, self.packages))}"
             command = f"echo Installing packages && {install} && {command}"
         # Asking twice must not start the program twice.
+        wrapped = f"{command}; echo $? > exit_code.part && mv exit_code.part exit_code"
         self.session.ask(f"""
 import os, pathlib, subprocess
 root = pathlib.Path("{REMOTE}")
 if not (root / "pid").exists():
-    process = subprocess.Popen(
-        ["bash", "-c", {command + "; echo $? > exit_code"!r}], cwd=root, start_new_session=True,
-        stdout=open(root / "output.txt", "w"), stderr=open(root / "errors.txt", "w"),
-        env=os.environ | {{
-            "PYTHONPATH": "{REMOTE}/src", "PYTHONUNBUFFERED": "1",
-            "{FILE_VARIABLE}": "{REMOTE}/progress.json",
-        }},
-    )
+    with open(root / "output.txt", "w") as out, open(root / "errors.txt", "w") as err:
+        process = subprocess.Popen(
+            ["bash", "-c", {wrapped!r}], cwd=root, start_new_session=True,
+            stdout=out, stderr=err,
+            env=os.environ | {{
+                "PYTHONPATH": "{REMOTE}/src", "PYTHONUNBUFFERED": "1",
+                "{FILE_VARIABLE}": "{REMOTE}/progress.json",
+            }},
+        )
     (root / "pid").write_text(str(process.pid))
 answer = True
 """)

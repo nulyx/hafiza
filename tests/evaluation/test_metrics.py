@@ -19,3 +19,5 @@ def test_metrics_use_weights_and_separate_the_classes():
     assert metrics["sensitivity_cn"] == pytest.approx(0.5)
     assert metrics["balanced_accuracy"] == pytest.approx(0.5)
     assert metrics["accuracy"] == pytest.approx(0.5)
+    strict = compute_metrics(is_ad, probability, np.array([0.5, 0.5, 1, 1, 1]), threshold=0.7)
+    assert strict["sensitivity_cn"] == pytest.approx(1.0)

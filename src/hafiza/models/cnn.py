@@ -1,21 +1,27 @@
 """A light 3D network that compares the left and the right hippocampus.
 
 The box is cut in the middle and the right half is mirrored, so one small network can read
-both sides. This doubles the examples it learns from. A transformer layer then looks at both
-sides together, and the decision uses their average and their difference.
+both sides. This doubles the examples it learns from. Shared 3D sinusoidal coordinates give
+each token its anatomical position while keeping mirror invariance. A fused transformer block
+then looks at both sides together, and the decision uses their average and their difference.
 """
 
 import torch
 from torch import nn
 
-from hafiza.models.layers import AttentionPool, ConvBlock
+from hafiza.models.layers import (
+    AttentionPool,
+    ConvBlock,
+    TransformerBlock,
+    sinusoidal_position_3d,
+)
 
 
 class HippocampusNet(nn.Module):
     """Return one logit per crop. Positive values mean Alzheimer's disease.
 
-    Input is shaped (samples, 1, left-right, back-front, down-up). Mirroring it does not
-    change the output.
+    Input is shaped (samples, 1, left-right, back-front, down-up) with an even left-right size.
+    Mirroring it along left-right does not change the output.
     """
 
     def __init__(
@@ -27,6 +33,17 @@ class HippocampusNet(nn.Module):
         dropout: float = 0.3,
     ):
         super().__init__()
+        if not 0.0 <= drop_path < 1.0:
+            raise ValueError(f"drop_path must be in [0, 1), got {drop_path}")
+        total_blocks = sum(depths) + 1
+        # Linearly increasing stochastic depth from the first ConvBlock to the transformer block.
+        rates = (
+            torch.linspace(0.0, drop_path, total_blocks).tolist()
+            if total_blocks > 1
+            else [drop_path]
+        )
+        block_index = 0
+
         layers: list[nn.Module] = [
             nn.Conv3d(1, channels[0] // 2, kernel_size=3, padding=1),
             nn.GELU(),
@@ -39,11 +56,15 @@ class HippocampusNet(nn.Module):
                     nn.GroupNorm(1, previous),
                     nn.Conv3d(previous, width, kernel_size=2, stride=2),
                 ]
-            layers += [ConvBlock(width, drop_path) for _ in range(depth)]
+            for _ in range(depth):
+                layers.append(ConvBlock(width, rates[block_index]))
+                block_index += 1
         self.side = nn.Sequential(*layers)
+
         width = channels[-1]
-        self.both_sides = nn.TransformerEncoderLayer(
-            width, heads, 2 * width, drop_path, "gelu", batch_first=True, norm_first=True
+        self.pos_scale = nn.Parameter(torch.tensor(0.1))
+        self.both_sides = TransformerBlock(
+            width, heads, drop_path=rates[block_index], attn_drop=drop_path
         )
         self.pool = AttentionPool(width)
         self.head = nn.Sequential(
@@ -51,12 +72,25 @@ class HippocampusNet(nn.Module):
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if x.shape[2] % 2 != 0:
+            raise ValueError(f"Left-right dimension must be even, got shape {tuple(x.shape)}")
+        batch_size = x.shape[0]
         left, right = x.chunk(2, dim=2)
-        sides = self.side(torch.cat([left, right.flip(2)]))
+        sides = self.side(torch.cat((left, right.flip(2)), dim=0))
+        grid_shape = (sides.shape[2], sides.shape[3], sides.shape[4])
         tokens = sides.flatten(2).transpose(1, 2)
-        tokens = self.both_sides(torch.cat(tokens.chunk(2), dim=1))
-        left, right = (self.pool(side) for side in tokens.chunk(2, dim=1))
-        return self.head(torch.cat([(left + right) / 2, (left - right).abs()], dim=1)).squeeze(1)
+        # Same anatomical 3D coordinates for both hemispheres keep mirror invariance intact.
+        pos = sinusoidal_position_3d(grid_shape, tokens.shape[-1], tokens.device, tokens.dtype)
+        tokens = tokens + self.pos_scale.to(tokens.dtype) * pos
+        # Rearrange (2*B, N, C) -> (B, 2*N, C) with left tokens followed by right tokens.
+        left_tokens, right_tokens = tokens.chunk(2, dim=0)
+        tokens = self.both_sides(torch.cat((left_tokens, right_tokens), dim=1))
+        # Pool both hemispheres in a single batched pass over (B, 2, N, C).
+        left_pool, right_pool = self.pool(
+            tokens.reshape(batch_size, 2, -1, tokens.shape[-1])
+        ).unbind(dim=1)
+        combined = torch.cat(((left_pool + right_pool) * 0.5, (left_pool - right_pool).abs()), 1)
+        return self.head(combined).squeeze(1)
 
 
 def count_parameters(model: nn.Module) -> int:

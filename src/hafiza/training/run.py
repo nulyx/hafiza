@@ -45,10 +45,8 @@ def run(
         external, external_crops = load_data(data_dir, "external_", region, device)
     config = replace(config, voxel_mm=region.voxel_mm)
     output.mkdir(parents=True, exist_ok=True)
-    print(
-        f"region {region.name}, device {device}, {count_parameters(HippocampusNet()):,} parameters",
-        flush=True,
-    )
+    parameters = count_parameters(HippocampusNet())
+    print(f"region {region.name}, device {device}, {parameters:,} parameters", flush=True)
 
     progress = Progress(len(folds) * seeds, config.epochs)
     predictions, external_probabilities, metrics, history = [], [], [], []
@@ -81,7 +79,7 @@ def run(
             "region": region.name,
             "config": asdict(config),
             "seeds": seeds,
-            "parameters": count_parameters(HippocampusNet()),
+            "parameters": parameters,
             "torch": torch.__version__,
         } | summarize(pd.concat(predictions), external, metrics)
         (output / "results.json").write_text(json.dumps(summary, indent=2))

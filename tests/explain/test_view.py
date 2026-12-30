@@ -32,6 +32,9 @@ def test_only_models_that_never_saw_the_person_are_used(tmp_path):
         (tmp_path / date).mkdir()
         for fold in range(5):
             (tmp_path / date / f"fold{fold}_seed0.pt").touch()
+    # An incomplete newer run with only fold 0 must be ignored.
+    (tmp_path / "2026-03-01-1000").mkdir()
+    (tmp_path / "2026-03-01-1000/fold0_seed0.pt").touch()
     run = newest_run(tmp_path)
     assert run.name == "2026-02-01-1000"
     assert [p.name for p in find_models(run, pd.Series({"fold": 3}))] == ["fold3_seed0.pt"]

@@ -36,3 +36,8 @@ def test_people_of_one_hospital_are_not_mistaken_for_each_other():
     assert people.nunique() == 15
     assert people[15] == people[9]
     assert find_people(scans.assign(cohort="A"), brains).nunique() < 15
+
+
+def test_similarity_handles_single_scan_without_nan():
+    matrix = similarity_matrix(np.ones((1, 20), dtype=np.float32))
+    assert np.isfinite(matrix).all()

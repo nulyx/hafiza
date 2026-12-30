@@ -11,12 +11,19 @@ def person_weights(person_ids: pd.Series) -> np.ndarray:
 
 
 def compute_metrics(
-    is_ad: np.ndarray, ad_probability: np.ndarray, weights: np.ndarray
+    is_ad: np.ndarray,
+    ad_probability: np.ndarray,
+    weights: np.ndarray,
+    threshold: float = 0.5,
 ) -> dict[str, float]:
-    """Compare AD probabilities with the true labels, using 0.5 as the decision threshold."""
-    predicted = ad_probability >= 0.5
-    sensitivity_ad = recall_score(is_ad, predicted, pos_label=True, sample_weight=weights)
-    sensitivity_cn = recall_score(is_ad, predicted, pos_label=False, sample_weight=weights)
+    """Compare AD probabilities with the true labels, using `threshold` as the decision cutoff."""
+    predicted = ad_probability >= threshold
+    sensitivity_ad = recall_score(
+        is_ad, predicted, pos_label=True, sample_weight=weights, zero_division=0
+    )
+    sensitivity_cn = recall_score(
+        is_ad, predicted, pos_label=False, sample_weight=weights, zero_division=0
+    )
     return {
         "accuracy": float(accuracy_score(is_ad, predicted, sample_weight=weights)),
         "balanced_accuracy": float((sensitivity_ad + sensitivity_cn) / 2),
@@ -26,12 +33,13 @@ def compute_metrics(
     }
 
 
-def evaluate_scans(predictions: pd.DataFrame) -> dict[str, float]:
+def evaluate_scans(predictions: pd.DataFrame, threshold: float = 0.5) -> dict[str, float]:
     """Compute the metrics of a table with the columns person_id, label and probability."""
     return compute_metrics(
         (predictions["label"] == "AD").to_numpy(),
         predictions["probability"].to_numpy(),
         person_weights(predictions["person_id"]),
+        threshold=threshold,
     )
 
 
