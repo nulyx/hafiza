@@ -16,6 +16,14 @@ Eklenmesi planlanan özellikler. Tamamlananlar buradan silinip `DEVLOG.md` dosya
 - **Dikkat:** Bu kişiler Alzheimer eğitimine "sağlıklı" diye eklenmez, yoksa model hastalığı değil cihaz farkını öğrenir
 - **Ölçüm:** Ön eğitimli ve ön eğitimsiz model aynı kişilerde ve aynı katlarda karşılaştırılır, seçim doğrulama verisine göre yapılır
 
+## Karşılaştırma verilerini modele ekleme
+
+- **Fikir:** Hipokampus 3D CNN modelinin son katmanlarına (sağ-sol özet vektörünün birleştirildiği karar katmanına) karşılaştırma modeline giren tablo verilerini de eklemek
+- **Veriler:** Yaş, cinsiyet, kafa içi hacmi ve kutudaki sıvı oranı (sıvı oranının zaten görüntüden okunup okunmadığını görmek için sıvı oranı olmadan da denenebilir)
+- **Yöntem:** Tablo verileri her katta yalnızca eğitim verisinin ortalaması ve sapmasıyla ölçeklenir, son karar katmanından önce görüntü özellikleriyle birleştirilir. Colab eğitimine gönderilen tabloya bu sütunlar da eklenir
+- **Dikkat:** Dış testte hastalar sağlıklılardan biraz daha yaşlı olduğu için yaş bilgisi sonucu yapay olarak yükseltebilir; karar yalnızca doğrulama katına bakılarak verilir
+- **Ölçüm:** Yalnızca görüntüyle çalışan hipokampus modeli, karşılaştırma modeli ve birleşik model aynı kişilerde ve aynı katlarda karşılaştırılır
+
 ## Diğer fikirler
 
 - **Yeni hasta verisi:** [MIRIAD](https://www.ucl.ac.uk/brain-sciences/ion/research/research-centres/dementia-research-centre/research-clinical-trials/minimal-interval-resonance-imaging-alzheimers-disease-miriad) (46 hasta, 23 sağlıklı) üyelik ister. Açık verilerde işe yarayan yeni hasta bulunamadı
