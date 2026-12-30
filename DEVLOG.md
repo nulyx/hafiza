@@ -2,6 +2,12 @@
 
 Eklenen özellikler, en yeni tarih üstte.
 
+## 2026-12-30
+
+- Mimari ve eğitim hattı yenilendi: ayna-simetrik 3D sinüzoidal konumsal kodlama, birleşik QKV + QK-Norm + SDPA + SwiGLU Transformer katmanı, `LayerScale`, doğrusal artan `DropPath`, ayrıştırılmış `weight_decay`, EMA ısınma rampası, kişi ağırlıklı `pos_weight`, hafif 3D Mixup, gamma/cutout veri artırması, orta hat koruyan 5 görünümlü TTA ve doğrulama katı sıcaklık+bias kalibrasyonu eklendi; açıklanabilirlik, veri işleme ve Colab iş takibindeki kenar durum hataları düzeltildi.
+- Özellik bazlı birleştirme (Seçenek B stacking) eklendi: hem hipokampus hem bütün beyin modeli için doğrulama katı logit'leri (`validation_predictions.csv`) kaydedilir ve yerelde `[logit_MRI, yaş, cinsiyet, kafa hacmi]` (isteğe bağlı `+ sıvı oranı`) ile sızıntısız 5 katlı birleştirici eğitilip test edilir (`scripts/train/train_stack_*.py`, `scripts/test/test_stack_*.py`).
+- Sağlıklı beyinlerde yaş tahmini ön eğitimi eklendi: OpenNeuro'daki [Precision Aging Network](https://openneuro.org/datasets/ds007522) (796 kişi, 60+ yaş, demans/bellek kaybı tanısı olmayanlar doğrulandı) ve [Dallas Lifespan](https://openneuro.org/datasets/ds004856) (298 kişi, 60+ yaş) verileri `data/pretrain` klasörüne ayrı olarak hazırlanır (`scripts/data/prepare_pretrain.py`), hem hipokampus hem bütün beyin için yaş tahmini ön eğitimi yapılır (`scripts/train/pretrain_*.py`) ve Alzheimer eğitiminde `--pretrained auto` ile omurga aktarılıp düşük omurga öğrenme oranıyla ince ayar yapılır.
+
 ## 2026-12-26
 
 - Veri hazırlığı Colab'a taşındı (`python -m hafiza.remote.prepare`): taramalar T4 ekran kartlı makinede indirilip işlenir, bilgisayara sadece işlenmiş veri 5 MB'lık parçalarla iner. İlk gerçek çalıştırmada tarama başına yaklaşık 6 saniye sürdü.

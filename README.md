@@ -181,12 +181,19 @@ Komutlar proje klasöründe, bu sırayla çalıştırılır:
 | Komut | Ne yapar |
 | --- | --- |
 | `.venv/bin/python scripts/data/prepare_data.py` | 📥 Veriyi Colab'da indirip işler, sonucu bilgisayara indirir. Veri zaten varsa önce sorar |
+| `.venv/bin/python scripts/data/prepare_pretrain.py` | 📥 Sağlıklı yaş ön eğitim verisini (Precision Aging + Dallas Lifespan) Colab'da hazırlar |
 | `.venv/bin/python scripts/train/train_baseline.py` | 📏 Karşılaştırma modelini bu bilgisayarda eğitir ve ölçer |
-| `.venv/bin/python scripts/train/train_hippocampus.py` | 🎯 Hipokampusa bakan modeli Colab'da eğitir |
-| `.venv/bin/python scripts/train/train_brain.py` | 🧠 Bütün beyne bakan modeli Colab'da eğitir |
+| `.venv/bin/python scripts/train/pretrain_hippocampus.py` | 🧬 Hipokampus modelini sağlıklı beyinlerde yaş tahminiyle Colab'da ön eğitir |
+| `.venv/bin/python scripts/train/pretrain_brain.py` | 🧬 Bütün beyin modelini sağlıklı beyinlerde yaş tahminiyle Colab'da ön eğitir |
+| `.venv/bin/python scripts/train/train_hippocampus.py` | 🎯 Hipokampusa bakan modeli Colab'da eğitir (`--pretrained auto` ile ön eğitimden başlar) |
+| `.venv/bin/python scripts/train/train_brain.py` | 🧠 Bütün beyne bakan modeli Colab'da eğitir (`--pretrained auto` ile ön eğitimden başlar) |
+| `.venv/bin/python scripts/train/train_stack_hippocampus.py` | 🔗 Hipokampus MRI skorunu yaş, cinsiyet ve kafa hacmiyle bu bilgisayarda birleştirir |
+| `.venv/bin/python scripts/train/train_stack_brain.py` | 🔗 Bütün beyin MRI skorunu yaş, cinsiyet ve kafa hacmiyle bu bilgisayarda birleştirir |
 | `.venv/bin/python scripts/test/test_baseline.py` | 🧪 Karşılaştırma modelini bu bilgisayarda test eder |
 | `.venv/bin/python scripts/test/test_hippocampus.py` | 🧪 Hipokampus modelini Colab'da test eder |
 | `.venv/bin/python scripts/test/test_brain.py` | 🧪 Bütün beyin modelini Colab'da test eder |
+| `.venv/bin/python scripts/test/test_stack_hippocampus.py` | 🧪 Birleştirilmiş hipokampus modelini bu bilgisayarda test eder |
+| `.venv/bin/python scripts/test/test_stack_brain.py` | 🧪 Birleştirilmiş bütün beyin modelini bu bilgisayarda test eder |
 | `.venv/bin/python scripts/test/test_all.py` | 🏁 Eğitilmiş bütün modelleri Colab'da test eder, sonuçları tek tabloda gösterir |
 | `.venv/bin/python scripts/test/view_hippocampus.py` | 🔎 Hipokampus modelinin kararını tarayıcıda 3D gösterir |
 | `.venv/bin/python scripts/test/view_brain.py` | 🔎 Bütün beyin modelinin kararını tarayıcıda 3D gösterir |
@@ -279,6 +286,7 @@ Aynı kontroller `main` dalına her push'ta ve pull request'lerde GitHub Actions
 | `src/hafiza/data/sources/` | Veri setlerini indirme |
 | `src/hafiza/data/process/` | Ham taramaları standart hale getirme |
 | `src/hafiza/baseline/` | Karşılaştırma modeli |
+| `src/hafiza/stacking/` | MRI logit'i ile tablo verilerini birleştiren model (Seçenek B) |
 | `src/hafiza/evaluation/` | Bütün modellerin ortak metrikleri |
 | `src/hafiza/models/` | 3D CNN mimarisi |
 | `src/hafiza/training/` | Eğitim döngüsü ve veri artırma |

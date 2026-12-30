@@ -4,6 +4,7 @@ import copy
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -12,7 +13,7 @@ from torch.nn import functional
 
 from hafiza.data.folds import split_scans
 from hafiza.evaluation.metrics import person_weights
-from hafiza.models.cnn import HippocampusNet
+from hafiza.models.cnn import HippocampusNet, load_backbone
 from hafiza.training.augment import augment
 from hafiza.training.calibration import apply_calibration, fit_calibration
 
@@ -33,6 +34,9 @@ class Config:
     mixup_prob: float = 0.5
     tta: bool = True
     calibrate: bool = True
+    # Only used when fine-tuning from a pretrained backbone.
+    backbone_lr_scale: float = 0.3
+    freeze_epochs: int = 5
     voxel_mm: float = 1.5
 
 
@@ -43,6 +47,9 @@ class FoldResult:
     best_epoch: int
     history: list[dict[str, float]]
     state: dict[str, torch.Tensor]
+    validation_logit: np.ndarray | None = None
+    test_logit: np.ndarray | None = None
+    external_logit: np.ndarray | None = None
 
 
 def pick_one_scan_per_person(person_ids: np.ndarray, rng: np.random.Generator) -> np.ndarray:
@@ -52,20 +59,41 @@ def pick_one_scan_per_person(person_ids: np.ndarray, rng: np.random.Generator) -
     return rng.permutation(order[first])
 
 
-def parameter_groups(model: torch.nn.Module, weight_decay: float) -> list[dict]:
-    """Apply weight decay only to multi-dimensional weights, never to biases or norm scales."""
-    decay, no_decay = [], []
-    for parameter in model.parameters():
+def parameter_groups(
+    model: torch.nn.Module, weight_decay: float, backbone_lr_scale: float = 1.0
+) -> list[dict]:
+    """Apply weight decay only to multi-dimensional weights, and optionally scale backbone LR."""
+    buckets: dict[tuple[bool, bool], list[torch.nn.Parameter]] = {
+        (True, True): [],
+        (True, False): [],
+        (False, True): [],
+        (False, False): [],
+    }
+    for name, parameter in model.named_parameters():
         if not parameter.requires_grad:
             continue
-        if parameter.ndim >= 2:
-            decay.append(parameter)
-        else:
-            no_decay.append(parameter)
-    return [
-        {"params": decay, "weight_decay": weight_decay},
-        {"params": no_decay, "weight_decay": 0.0},
-    ]
+        is_backbone = not name.startswith("head.")
+        use_decay = parameter.ndim >= 2
+        buckets[is_backbone, use_decay].append(parameter)
+    groups = []
+    for (is_backbone, use_decay), params in buckets.items():
+        if not params:
+            continue
+        groups.append(
+            {
+                "params": params,
+                "weight_decay": weight_decay if use_decay else 0.0,
+                "lr_scale": backbone_lr_scale if is_backbone else 1.0,
+            }
+        )
+    return groups
+
+
+def _set_backbone_trainable(model: torch.nn.Module, trainable: bool) -> None:
+    """Freeze or unfreeze all layers outside the classification head."""
+    for name, parameter in model.named_parameters():
+        if not name.startswith("head."):
+            parameter.requires_grad_(trainable)
 
 
 def chunked_std_mean(
@@ -173,12 +201,14 @@ def train_fold(
     seed: int = 0,
     external: torch.Tensor | None = None,
     on_epoch: Callable[[dict[str, float]], None] | None = None,
+    pretrained: Path | None = None,
 ) -> FoldResult:
     """Train on three folds, choose the epoch on the validation fold, predict the test fold.
 
     `crops` is shaped (scans, 1, x, y, z), has the same order as `scans`, and is already on
     the device to train on. `external` crops are only predicted, never used for training or
-    for choosing the epoch. `on_epoch` is called with the losses after every epoch.
+    for choosing the epoch. If `pretrained` is given, its backbone weights are loaded and
+    fine-tuned with a lower learning rate after an initial head-warmup freeze.
     """
     device = crops.device
     torch.manual_seed(seed)
@@ -206,9 +236,13 @@ def train_fold(
     pos_weight = _class_pos_weight(train, device)
 
     model = HippocampusNet().to(device)
+    if pretrained is not None:
+        load_backbone(model, pretrained)
     average = copy.deepcopy(model).requires_grad_(False)
+    lr_scale = config.backbone_lr_scale if pretrained is not None else 1.0
     optimizer = torch.optim.AdamW(
-        parameter_groups(model, config.weight_decay), lr=config.learning_rate
+        parameter_groups(model, config.weight_decay, backbone_lr_scale=lr_scale),
+        lr=config.learning_rate,
     )
     scaler = torch.amp.GradScaler(device.type, enabled=crops.is_cuda)
 
@@ -221,6 +255,8 @@ def train_fold(
     best_loss, best_epoch, best_state = math.inf, -1, None
     history = []
     for epoch in range(config.epochs):
+        if pretrained is not None and config.freeze_epochs > 0:
+            _set_backbone_trainable(model, epoch >= config.freeze_epochs)
         model.train()
         losses = []
         picked = rows[pick_one_scan_per_person(people, rng)]
@@ -229,7 +265,7 @@ def train_fold(
                 step, total_steps, warmup_steps, config.min_lr_ratio
             )
             for group in optimizer.param_groups:
-                group["lr"] = lr
+                group["lr"] = lr * group.get("lr_scale", 1.0)
             step += 1
 
             batch = picked[start : start + config.batch_size]
@@ -287,21 +323,29 @@ def train_fold(
         raise RuntimeError("Validation loss was never finite")
     average.load_state_dict(best_state)
 
+    raw_val_logits = predict(average, validation_crops, tta=config.tta)
     temperature, bias = 1.0, 0.0
     if config.calibrate:
-        val_logits = predict(average, validation_crops, tta=config.tta).cpu().numpy()
         temperature, bias = fit_calibration(
-            val_logits, validation_target.cpu().numpy(), validation_weight_np
+            raw_val_logits.cpu().numpy(),
+            validation_target.cpu().numpy(),
+            validation_weight_np,
         )
+    validation_logit = apply_calibration(raw_val_logits, temperature, bias).cpu().numpy()
 
-    test_logits = predict(average, prepare(test_rows), tta=config.tta)
-    probability = apply_calibration(test_logits, temperature, bias).sigmoid().cpu().numpy()
-    external_probability = None
+    test_logits = apply_calibration(
+        predict(average, prepare(test_rows), tta=config.tta), temperature, bias
+    )
+    probability = test_logits.sigmoid().cpu().numpy()
+    test_logit = test_logits.cpu().numpy()
+
+    external_probability, external_logit = None, None
     if external is not None:
-        ext_logits = predict(average, normalize(external), tta=config.tta)
-        external_probability = (
-            apply_calibration(ext_logits, temperature, bias).sigmoid().cpu().numpy()
+        ext_logits = apply_calibration(
+            predict(average, normalize(external), tta=config.tta), temperature, bias
         )
+        external_probability = ext_logits.sigmoid().cpu().numpy()
+        external_logit = ext_logits.cpu().numpy()
     state = {name: value.cpu() for name, value in best_state.items()}
     return FoldResult(
         probability,
@@ -316,4 +360,7 @@ def train_fold(
             "bias": torch.tensor(bias, dtype=torch.float32),
             "tta": torch.tensor(config.tta, dtype=torch.bool),
         },
+        validation_logit=validation_logit,
+        test_logit=test_logit,
+        external_logit=external_logit,
     )

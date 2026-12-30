@@ -6,6 +6,8 @@ each token its anatomical position while keeping mirror invariance. A fused tran
 then looks at both sides together, and the decision uses their average and their difference.
 """
 
+from pathlib import Path
+
 import torch
 from torch import nn
 
@@ -14,6 +16,10 @@ from hafiza.models.layers import (
     ConvBlock,
     TransformerBlock,
     sinusoidal_position_3d,
+)
+
+CHECKPOINT_METADATA_KEYS = frozenset(
+    {"mean", "std", "age_mean", "age_std", "temperature", "bias", "tta"}
 )
 
 
@@ -96,3 +102,20 @@ class HippocampusNet(nn.Module):
 def count_parameters(model: nn.Module) -> int:
     """Count the trainable parameters."""
     return sum(parameter.numel() for parameter in model.parameters() if parameter.requires_grad)
+
+
+def load_backbone(model: HippocampusNet, path: Path) -> None:
+    """Load pretrained backbone weights into `model`, leaving the classification head fresh."""
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    backbone = {
+        key: value
+        for key, value in state.items()
+        if key not in CHECKPOINT_METADATA_KEYS and not key.startswith("head.")
+    }
+    missing, unexpected = model.load_state_dict(backbone, strict=False)
+    bad_missing = [key for key in missing if not key.startswith("head.")]
+    if unexpected or bad_missing:
+        raise ValueError(
+            f"Incompatible pretrained checkpoint {path}: "
+            f"missing={bad_missing[:5]}, unexpected={unexpected[:5]}"
+        )
