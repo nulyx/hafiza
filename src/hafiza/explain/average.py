@@ -30,12 +30,15 @@ def average_heat(run: Path, data_dir: Path, region: Region) -> np.ndarray:
     with tqdm(total=len(scans), desc=f"Heatmaps {region.name}", unit="scan") as bar:
         for fold in range(N_FOLDS):
             paths = sorted(run.glob(f"fold{fold}_seed*.pt"))
+            if not paths:
+                raise FileNotFoundError(f"No checkpoints found for fold {fold} in {run}")
             models = [load_model(path, device) for path in paths]
             for number in split_scans(scans, fold)[2].index:
                 heat = explain_together(models, region.pad(images[number]))[1]
                 total = total + weights[number] * heat
                 bar.update()
-    return (total / total.max()).astype(np.float32)
+    peak = max(float(np.max(total)), 1e-12)
+    return (total / peak).astype(np.float32)
 
 
 def main() -> None:

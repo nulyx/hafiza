@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.special import expit
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
@@ -57,7 +58,7 @@ def fit(scans: pd.DataFrame, features: pd.DataFrame) -> list[dict]:
 def predict(model: dict, features: pd.DataFrame) -> np.ndarray:
     """Return the AD probability of every scan."""
     values = (features[model["columns"]].to_numpy() - model["mean"]) / model["scale"]
-    return 1 / (1 + np.exp(-(values @ np.array(model["weights"]) + model["bias"])))
+    return expit(values @ np.array(model["weights"]) + model["bias"])
 
 
 def predict_test_folds(

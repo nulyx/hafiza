@@ -59,6 +59,8 @@ def _center(volume: torch.Tensor, affine: torch.Tensor) -> torch.Tensor:
     """Return the centre of mass in millimetres."""
     volume = volume[0, 0]
     total = volume.sum()
+    if total <= 0:
+        raise ValueError("Cannot align an empty volume")
     voxel = [
         (volume.sum(dim=[d for d in range(3) if d != axis]) * torch.arange(size).to(volume)).sum()
         / total
@@ -125,8 +127,9 @@ def align(
         shift = shift.detach()
         linear = _similar(linear.detach()) if only_similar else linear.detach()
 
-    moving = _smooth(moving, moving_affine)
-    moved = _sample(moving, moving_affine, fixed.shape, fixed_affine, build(shift, linear))
+    with torch.no_grad():
+        moving = _smooth(moving, moving_affine)
+        moved = _sample(moving, moving_affine, fixed.shape, fixed_affine, build(shift, linear))
     return moved[0, 0].cpu().numpy()
 
 

@@ -18,6 +18,7 @@ from hafiza.evaluation.metrics import evaluate_scans, summarize
 from hafiza.evaluation.runs import BASELINE, BASELINE_FILE
 from hafiza.explain.gradcam import load_model
 from hafiza.progress import tqdm
+from hafiza.training.calibration import apply_calibration
 from hafiza.training.fold import predict
 from hafiza.training.run import load_data
 
@@ -26,24 +27,32 @@ def evaluate_run(run: Path, data_dir: Path, region: Region) -> dict:
     """Test every model on its own test fold, and all models together on the external scans."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     scans, images = load_data(data_dir, "", region, device)
-    external, external_images = load_data(data_dir, "external_", region, device)
+    external, external_images = None, None
+    if (data_dir / "external_scans.csv").is_file():
+        external, external_images = load_data(data_dir, "external_", region, device)
     predictions, external_probabilities, metrics = [], [], []
     for fold in tqdm(range(N_FOLDS), desc=f"Testing {region.name}", unit="fold"):
         test = split_scans(scans, fold)[2]
+        paths = sorted(run.glob(f"fold{fold}_seed*.pt"))
+        if not paths:
+            raise FileNotFoundError(f"No checkpoints found for fold {fold} in {run}")
         probabilities = []
-        for path in sorted(run.glob(f"fold{fold}_seed*.pt")):
-            model, mean, std = load_model(path)
-            model.to(device)
-            for part, results in (
-                (images[test.index.to_numpy(copy=True)], probabilities),
-                (external_images, external_probabilities),
-            ):
-                logits = predict(model, (part.float() - mean) / std)
-                results.append(logits.sigmoid().cpu().numpy())
+        for path in paths:
+            loaded = load_model(path, device)
+            targets = [(images[test.index.to_numpy(copy=True)], probabilities)]
+            if external_images is not None:
+                targets.append((external_images, external_probabilities))
+            for part, results in targets:
+                logits = predict(
+                    loaded.model, (part.float() - loaded.mean) / loaded.std, tta=loaded.tta
+                )
+                calibrated = apply_calibration(logits, loaded.temperature, loaded.bias)
+                results.append(calibrated.sigmoid().cpu().numpy())
         part = test.assign(probability=np.mean(probabilities, axis=0))
         predictions.append(part)
         metrics.append({"fold": fold} | evaluate_scans(part))
-    external = external.assign(probability=np.mean(external_probabilities, axis=0))
+    if external is not None:
+        external = external.assign(probability=np.mean(external_probabilities, axis=0))
     return summarize(pd.concat(predictions), external, metrics)
 
 

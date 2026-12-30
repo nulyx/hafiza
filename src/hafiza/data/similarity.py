@@ -14,7 +14,8 @@ def brain_rows(brains: np.ndarray) -> np.ndarray:
 
 def _standardize(rows: np.ndarray) -> np.ndarray:
     rows = rows - rows.mean(axis=1, keepdims=True)
-    return rows / np.linalg.norm(rows, axis=1, keepdims=True)
+    norms = np.maximum(np.linalg.norm(rows, axis=1, keepdims=True), 1e-12)
+    return rows / norms
 
 
 def similarity_matrix(scans: np.ndarray) -> np.ndarray:

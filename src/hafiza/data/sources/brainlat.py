@@ -43,9 +43,9 @@ def select_scans(
     scans = scans.drop_duplicates("participant_id").dropna(subset="site")
 
     parts = info[["Manufacturer", "ManufacturersModelName", "MagneticFieldStrength"]]
-    scanner = parts.fillna("unknown").agg(" ".join, axis=1)
+    scanner = parts.fillna("unknown").astype(str).agg(" ".join, axis=1)
     scanner = pd.Series(scanner.to_numpy(), index=info["filename"])
-    scans["scanner"] = scans["new_path"].map(scanner[~scanner.index.duplicated()])
+    scans["scanner"] = scans["new_path"].map(scanner[~scanner.index.duplicated()]).fillna("unknown")
 
     table = people.merge(scans[["participant_id", "new_path", "site", "scanner"]])
     counts = table.groupby(["site", "scanner", "group"]).size().unstack(fill_value=0)

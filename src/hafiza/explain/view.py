@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from hafiza.data.folds import N_FOLDS
 from hafiza.data.prepare import DEFAULT_OUTPUT, EXTERNAL
 from hafiza.data.region import Region
 from hafiza.explain.figure import draw, save
@@ -24,10 +25,15 @@ NAMES = {"AD": "Alzheimer (AD)", "CN": "Sağlıklı (CN)"}
 
 
 def newest_run(runs: Path) -> Path:
-    """Return the latest training. Folder names start with the date."""
-    found = sorted(path.parent for path in runs.glob("2*/fold0_seed0.pt"))
+    """Return the latest complete training. Folder names start with the date."""
+    found = [
+        folder
+        for folder in sorted(runs.glob("2*"))
+        if folder.is_dir()
+        and all(any(folder.glob(f"fold{fold}_seed*.pt")) for fold in range(N_FOLDS))
+    ]
     if not found:
-        raise FileNotFoundError(f"No trained models in {runs}")
+        raise FileNotFoundError(f"No complete trained models in {runs}")
     return found[-1]
 
 
