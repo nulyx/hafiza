@@ -35,6 +35,10 @@ def test_run_saves_results_for_every_test_scan(tmp_path):
     assert 0 <= results["external"]["auc"] <= 1
     predictions = pd.read_csv(tmp_path / "out/predictions.csv")
     assert sorted(predictions["row"]) == scans.index[scans["fold"] < 2].tolist()
+    assert "logit" in predictions.columns
+    validation = pd.read_csv(tmp_path / "out/validation_predictions.csv")
+    assert sorted(validation["test_fold"].unique()) == [0, 1]
+    assert "logit" in validation.columns
     assert len(pd.read_csv(tmp_path / "out/external_predictions.csv")) == 8
     assert len(list((tmp_path / "out").glob("*.pt"))) == 4
 

@@ -9,20 +9,15 @@ Eklenmesi planlanan özellikler. Tamamlananlar buradan silinip `DEVLOG.md` dosya
 
 ## Ön eğitim
 
-- **Fikir:** Model önce 60 yaş üstü, ağırlıkla sağlıklı kişilerde yaş tahmini öğrenir, sonra aynı ağırlıklarla Alzheimer eğitimine geçer
-- **Veri (üyeliksiz, CC0):** [Precision Aging Network](https://openneuro.org/datasets/ds007522) (796 kişi, 7,8 GB) ve [Dallas Lifespan](https://openneuro.org/datasets/ds004856) (298 kişi, 2,1 GB), kişi başına bir T1
-- **Hazırlık:** Colab'da indirilip işlenir (tahminen 2 saat + indirme), bilgisayara sadece işlenmiş veri iner
-- **Önce kontrol:** Precision Aging'in kişi listesinde tanı sütunu yok, kişilerin sağlıklı olup olmadığı doğrulanır
-- **Dikkat:** Bu kişiler Alzheimer eğitimine "sağlıklı" diye eklenmez, yoksa model hastalığı değil cihaz farkını öğrenir
-- **Ölçüm:** Ön eğitimli ve ön eğitimsiz model aynı kişilerde ve aynı katlarda karşılaştırılır, seçim doğrulama verisine göre yapılır
+- **Durum:** Kod ve komutlar hazır (`prepare_pretrain.py`, `pretrain_hippocampus.py`, `pretrain_brain.py`, `--pretrained auto`). Precision Aging (ds007522) katılım ölçütünde demans/bellek kaybı tanısı olmaması şartı doğrulandı
+- **Sıradaki adım:** Colab'da `scripts/data/prepare_pretrain.py` ile `data/pretrain` hazırlanır, ardından hem hipokampus hem bütün beyin ön eğitilip `--pretrained auto` ile Alzheimer ince ayarı yapılır
+- **Ölçüm:** Ön eğitimli ve ön eğitimsiz modeller aynı kişilerde ve aynı katlarda karşılaştırılır, seçim doğrulama verisine göre yapılır
 
-## Karşılaştırma verilerini modele ekleme
+## Özellik bazlı birleştirme (Seçenek B)
 
-- **Fikir:** Hipokampus 3D CNN modelinin son katmanlarına (sağ-sol özet vektörünün birleştirildiği karar katmanına) karşılaştırma modeline giren tablo verilerini de eklemek
-- **Veriler:** Yaş, cinsiyet, kafa içi hacmi ve kutudaki sıvı oranı (sıvı oranının zaten görüntüden okunup okunmadığını görmek için sıvı oranı olmadan da denenebilir)
-- **Yöntem:** Tablo verileri her katta yalnızca eğitim verisinin ortalaması ve sapmasıyla ölçeklenir, son karar katmanından önce görüntü özellikleriyle birleştirilir. Colab eğitimine gönderilen tabloya bu sütunlar da eklenir
-- **Dikkat:** Dış testte hastalar sağlıklılardan biraz daha yaşlı olduğu için yaş bilgisi sonucu yapay olarak yükseltebilir; karar yalnızca doğrulama katına bakılarak verilir
-- **Ölçüm:** Yalnızca görüntüyle çalışan hipokampus modeli, karşılaştırma modeli ve birleşik model aynı kişilerde ve aynı katlarda karşılaştırılır
+- **Durum:** Kod ve komutlar hazır (`train_stack_hippocampus.py`, `train_stack_brain.py`, `test_stack_*.py`)
+- **Sıradaki adım:** Güncel hipokampus ve bütün beyin modelleri Colab'da eğitildikten sonra yerelde stacking eğitilip yalnızca görüntü, karşılaştırma modeli ve birleşik model (`yaş + cinsiyet + kafa hacmi` ve `+ sıvı oranı`) aynı katlarda karşılaştırılır
+- **Dikkat:** Dış testte hastalar sağlıklılardan biraz daha yaşlı olduğu için karar yalnızca doğrulama katına bakılarak verilir
 
 ## Diğer fikirler
 
